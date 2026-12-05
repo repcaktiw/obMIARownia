@@ -1,5 +1,11 @@
 # Walidacja z plików użytkownika
 
+`saiyanpile_legacy.xml` jest małym, syntetycznym eksportem utworzonym przed
+przemianowaniem przez niezmieniony kod SaiyanPile 1.0.0 z commita `10b6271`
+w tej kopii repozytorium (05.12.2026). Zawiera deklarację EPSG:2176 oraz
+oddzielny ręczny wybór EPSG:2177 w `SaiyanPileSpatialReference`.
+To stały wzorzec zgodności formatu, a nie niezależna walidacja terenowa.
+
 Dodaj dane lokalnie (zalecane poza repozytorium dla dużych modeli) i wpis w `validation.json`. Ścieżki względne są względem tego katalogu; można podać bezwzględne. Puste `[]` oznacza, że nie dostarczono jeszcze danych terenowych; pytest pokaże pominięty test, nie fikcyjną walidację.
 
 Przykład wpisu:

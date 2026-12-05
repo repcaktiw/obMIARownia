@@ -1,5 +1,7 @@
 # Architektura i decyzje techniczne
 
+Bieżąca aplikacja to obMIARownia, niezależna kopia SaiyanPile. Przemianowanie, punkty wejścia i aktualne wyniki opisuje [PRZEMIANOWANIE.md](PRZEMIANOWANIE.md). Poniższa historia implementacji pochodzi z poprzednika.
+
 ## Stan początkowy i etapy
 
 03.12.2026: repozytorium zawierało `_INFO/motyw_gui.png` oraz niesprawne środowisko `.venv` wskazujące Pythona 3.15. Brak kodu, plików LandXML i pomierzonych danych kontrolnych. Zachowano wzór oraz stare środowisko. Zbudowano niezależne `.venv313` na Pythonie 3.13.7.
@@ -8,7 +10,7 @@
 2. Odczyt strumieniowy i analiza modeli; triangulacja źródłowa pozostaje zachowana.
 3. Wszystkie tryby i testy syntetyczne przed GUI.
 4. Stan analizy niezależny od Tk i interfejs z kolejką pracy.
-5. Statyczny rzut, raport wielostronicowy, strumieniowy zapis XML i testy ponownego odczytu.
+5. Statyczny rzut, raport PDF, strumieniowy zapis XML i testy ponownego odczytu.
 6. Konfiguracja pojedynczego EXE oraz katalogowej dystrybucji; wyniki budowania i uruchomień opisane osobno w WALIDACJA.md.
 
 ## Granice modułów
@@ -57,7 +59,7 @@ Zużycie pamięci O(P+T) dla tablic i O(T) dla obiektów GEOS, unii i drzewa; do
 
 Od 04.12.2026 widok Agg rysuje wszystkie źródłowe trójkąty. Poprzedni wybór 20 000 ścian tworzył sztuczne przerwy i został usunięty. NumPy oblicza sztywny rzut ortograficzny wierzchołków do lokalnego układu kamery, a PolyCollection rysuje pełne trójkąty w kolejności od dalszych do bliższych (średnia głębokość). To metoda malarza, analogiczna do sortowania Poly3DCollection, bez z-bufora; przy skomplikowanych wzajemnych przesłonięciach mogą wystąpić błędy kolejności. Siatki źródłowej nie upraszczamy ani nie odtwarzamy z punktów. Gęste siatki mają wyłączone obrysy krawędzi i antyaliasing styków, co zapobiega cienkim szczelinom koloru tła pomiędzy pełnymi ścianami. Tło pozostaje widoczne w rzeczywistych dziurach. Zużycie pamięci nadal rośnie z liczbą ścian, ale pomijamy kosztowne struktury per trójkąt w module mplot3d. Obliczenia mają własne pełne dane.
 
-Ortograficzna kamera 35,264°, obrót azymutu o 30°, proporcje rzeczywiste bez przewyższenia. Granice obrazu wyznaczane są z używanych wierzchołków po projekcji (nieużywane punkty nie zmniejszają podglądu). Legenda w metrach, niezależna skala viridis. Na PDF ten sam renderer i azymut, jasne tło, czcionka DejaVu z polskimi znakami, wielostronicowy przepływ sekcji. Układ raportu można rozszerzać przez listę flowables niezależnie od silnika. Pomiary i regresje: PODGLAD.md.
+Ortograficzna kamera 35,264°, obrót azymutu o 30°, proporcje rzeczywiste bez przewyższenia. Granice obrazu wyznaczane są z używanych wierzchołków po projekcji (nieużywane punkty nie zmniejszają podglądu). Legenda w metrach, niezależna skala viridis. Na PDF ten sam renderer i azymut, jasne tło, czcionka DejaVu z polskimi znakami, jednostronicowy układ A4 z pomiarem treści i odmową zapisu przy przepełnieniu. Szczegóły: [RAPORT_POMIAROWY.md](RAPORT_POMIAROWY.md). Pomiary i regresje: PODGLAD.md.
 
 ## Dobór rozwiązań i licencje
 

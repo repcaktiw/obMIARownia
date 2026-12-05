@@ -1,20 +1,24 @@
-# HAŁDA | SaiyanPile
+# obMIARownia
 
-Lokalna aplikacja Windows do objętości hałd na trójkątnych powierzchniach LandXML. CustomTkinter, motywy jasny i ciemny, obliczenia niezależne od GUI. Jedyne źródło wersji: `saiyanpile/_version.py`; korzystają z niego pakiet Python, okno, pomoc i metadane pliku EXE. Wersję źródeł można sprawdzić przez `python main.py --version`.
+Lokalna aplikacja Windows do objętości hałd na trójkątnych powierzchniach LandXML. CustomTkinter, motywy jasny i ciemny, obliczenia niezależne od GUI. Jedyne źródło wersji: `obmiarownia/_version.py`; korzystają z niego pakiet Python, okno, pomoc i metadane pliku EXE. Wersję źródeł można sprawdzić przez `python main.py --version` lub `python -m obmiarownia --version`.
 
-Logo i ikony znajdują się w `saiyanpile/assets`. Plik ICO zawiera rozmiary od 16 do 256 px. Po zmianie grafiki uruchom `python tools/prepare_branding.py "ścieżka/do/logo.png"`, następnie zbuduj EXE. Budowanie nie wymaga prywatnego katalogu `_INFO`.
+Logo nagłówka (`logo.png`) i ikony (`app.png`, `app.ico`) znajdują się w `obmiarownia/assets`. Logo zachowuje proporcje 3:2 i białe tło źródła; osobna ikona ma przezroczystość. Plik ICO zawiera rozmiary od 16 do 256 px. Zasoby przygotowano poleceniem `python tools/prepare_branding.py "_INFO/Ikona obMIARownia.png" --logo "_INFO/Logo obMIARownia.png"`. Po podmianie grafik przebuduj EXE. Gotowe zasoby są częścią pakietu; budowanie nie wymaga prywatnego katalogu `_INFO`.
+
+obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Moduł hałd pozostaje dostępny; moduł przekrojów poprzecznych nie jest jeszcze zaimplementowany. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
 
 ## Uruchomienie
 
-Python **3.11–3.13, 64-bit**, z Tcl/Tk (standardowy instalator python.org). W tym repozytorium istniejące środowisko `.venv` wskazywało niedostępnego Pythona 3.15. Do implementacji i testów utworzono osobne `.venv313`, nie zmieniając starego środowiska.
+Python **3.11–3.13, 64-bit**, z Tcl/Tk (standardowy instalator python.org). Lokalne środowisko obMIARowni: `.venv-obmiarownia`. Zastane `.venv313` wskazywało niedostępnego Pythona 3.15; pozostawiono je bez zmian. Jeśli `python` nie wskazuje obsługiwanej wersji, użyj pełnej ścieżki do interpretera 3.11–3.13.
 
 ```powershell
-python -m venv .venv313
-.venv313/Scripts/python.exe -m pip install -r requirements.txt
-.venv313/Scripts/python.exe main.py
+python -m venv .venv-obmiarownia
+.venv-obmiarownia/Scripts/python.exe -m pip install --only-binary=:all: -c requirements-lock.txt -r requirements.txt
+.venv-obmiarownia/Scripts/python.exe main.py
 ```
 
-Przy ponownym odtwarzaniu środowiska użyj `requirements-lock.txt` (zamrożone również zależności pośrednie). W PyCharm wskaż interpreter `.venv313/Scripts/python.exe`, plik `main.py` i katalog roboczy repozytorium. Po zainstalowaniu zależności program działa bez sieci; nie korzysta z usług zewnętrznych.
+`requirements.txt` zawiera wyłącznie zależności wykonawcze. `requirements-lock.txt` jest wspólnym plikiem ograniczeń wersji (także pośrednich), używanym przez `-c`; nie instaluj go jako profilu przez `-r`. Profile testowy i budowania opisano poniżej oraz w [docs/ZALEZNOSCI.md](docs/ZALEZNOSCI.md). W PyCharm wskaż interpreter `.venv-obmiarownia/Scripts/python.exe`, plik `main.py` i katalog roboczy repozytorium. Po zainstalowaniu zależności program działa bez sieci; nie korzysta z usług zewnętrznych.
+
+`python main.py` i `python -m obmiarownia` uruchamiają to samo GUI. Oba punkty wejścia obsługują `--version` oraz `--self-test <katalog>` (np. `python -m obmiarownia --self-test output/selftest_module`). Self-test jest częścią pakietu. Stare importy i polecenie `python -m saiyanpile` nie są obsługiwane.
 
 ## Praca
 
@@ -38,37 +42,46 @@ Zmiana pliku, powierzchni, trybu, rzędnej lub wypełniania dziur usuwa ważnoś
 ## Testy i pomiary
 
 ```powershell
-.venv313/Scripts/python.exe -m pytest -q
-.venv313/Scripts/python.exe tools/gui_smoke.py
-.venv313/Scripts/python.exe tools/benchmark.py --size 101 --output output/benchmark_20000.json
-.venv313/Scripts/python.exe main.py --self-test output/selftest_python
+# Osobne środowisko: aplikacja, pytest, pypdf i PyInstaller wymagany przez testy metadanych
+python -m venv .venv-test
+.venv-test/Scripts/python.exe -m pip install --only-binary=:all: -r requirements-test.txt
+.venv-test/Scripts/python.exe -m pytest -q
+.venv-test/Scripts/python.exe tools/gui_smoke.py
+.venv-test/Scripts/python.exe tools/benchmark.py --size 101 --output output/benchmark_20000.json
+.venv-test/Scripts/python.exe main.py --self-test output/selftest_python
 ```
 
-`gui_smoke.py` otwiera okno i zapisuje zrzuty w `output/qa`. Testy obliczeń nie potrzebują działającego okna. Wyniki przeprowadzonej weryfikacji, pomiary oraz rozróżnienie testów od niezweryfikowanych założeń: [docs/WALIDACJA.md](docs/WALIDACJA.md).
+`gui_smoke.py` otwiera okno i zapisuje zrzuty w `output/qa`. Testy obliczeń nie potrzebują działającego okna. Bieżące profile i wyniki weryfikacji: [docs/ZALEZNOSCI.md](docs/ZALEZNOSCI.md). Wcześniejszy etap przemianowania: [docs/PRZEMIANOWANIE.md](docs/PRZEMIANOWANIE.md). Historyczne pomiary poprzednika: [docs/WALIDACJA.md](docs/WALIDACJA.md).
 
 Przyszłe dane kontrolne dodawaj do `tests/data/validation.json`; instrukcja i format znajdują się w `tests/data/README.md`. Można wskazać dwa pliki lub różne powierzchnie jednego pliku, tryb, tolerancje i oczekiwane objętości. Dużych plików nie trzeba umieszczać w repozytorium.
 
 ## Windows EXE
 
-Gotowy pojedynczy plik po kompilacji: **`dist/SaiyanPile.exe`**. Zawiera interpreter, Tcl/Tk, CustomTkinter, biblioteki obliczeniowe, czcionki i eksport PDF. Nie wymaga instalacji Pythona ani dostępu do internetu na komputerze odbiorcy.
+Docelowy pojedynczy plik po kompilacji: **`dist/obMIARownia.exe`**. Zawiera interpreter, Tcl/Tk, CustomTkinter, biblioteki obliczeniowe, czcionki i eksport PDF. Nie wymaga instalacji Pythona ani dostępu do internetu na komputerze odbiorcy.
 
 ```powershell
 # Automatycznie: wykrycie Pythona 3.11-3.13 (64-bit), osobne środowisko, testy i PyInstaller
 ./build.ps1
 # albo ze wskazaniem interpretera
 ./build.ps1 -PythonPath 'C:/ścieżka/do/python.exe'
-# albo w już przygotowanym środowisku
-.venv313/Scripts/python.exe -m PyInstaller --noconfirm SaiyanPile.spec
+# albo ręczne przygotowanie środowiska (profil zawiera też testy wykonywane przed buildem)
+python -m venv .venv-build-manual
+.venv-build-manual/Scripts/python.exe -m pip install --only-binary=:all: -r requirements-build.txt
+.venv-build-manual/Scripts/python.exe -m pytest -q
+.venv-build-manual/Scripts/python.exe -m PyInstaller --noconfirm obMIARownia.spec
+.venv-build-manual/Scripts/python.exe tools/verify_branding.py
 # test zbudowanej aplikacji (powstaje selftest.json, XML, PNG i PDF)
-Start-Process -FilePath ./dist/SaiyanPile.exe -ArgumentList '--self-test output/selftest_exe' -Wait -WindowStyle Hidden
+Start-Process -FilePath ./dist/obMIARownia.exe -ArgumentList '--self-test output/selftest_exe' -Wait -WindowStyle Hidden
 Get-Content output/selftest_exe/selftest.json
 ```
 
-Skrypt preferuje `.venv313`, następnie sprawdza dostępne interpretery, instalacje pyenv i launcher `py`. Aktywne środowisko z nieobsługiwanym Pythonem nie blokuje automatycznego wyboru. Jawny `-PythonPath` jest sprawdzany przed instalacją. Środowiska budowania są oddzielone według wersji, np. `.venv-build-3.13`; stary katalog `.venv-build` pozostaje nietknięty. Instalowane są wyłącznie gotowe koła, aby brak zgodnej paczki nie uruchamiał kompilacji NumPy ze źródeł.
+Skrypt preferuje `.venv-obmiarownia`, następnie `.venv313`, dostępne interpretery, instalacje pyenv i launcher `py`. Instaluje profil `requirements-build.txt`, obejmujący aplikację i testy, z ograniczeniami wersji z `requirements-lock.txt`. Aktywne środowisko z nieobsługiwanym Pythonem nie blokuje automatycznego wyboru. Jawny `-PythonPath` jest sprawdzany przed instalacją. Środowiska budowania są oddzielone według wersji, np. `.venv-build-3.13`; stary katalog `.venv-build` pozostaje nietknięty. Instalowane są wyłącznie gotowe koła, aby brak zgodnej paczki nie uruchamiał kompilacji NumPy ze źródeł.
 
-Wersja katalogowa: `./build.ps1 -PythonPath '…/python.exe' -OneDir`; wynik `dist/SaiyanPile/SaiyanPile.exe`. Alternatywnie ustaw `$env:SAIYANPILE_ONEDIR='1'` przed uruchomieniem PyInstaller. Wersja katalogowa ułatwia diagnostykę i wymianę bibliotek DLL. Plik pojedynczy przy starcie rozpakowuje zależności do katalogu tymczasowego, więc pierwsze uruchomienie może trwać kilka sekund. Dystrybucja nie jest podpisana cyfrowo. Zachowaj informacje licencyjne bibliotek przy dalszym udostępnianiu. Szczegóły: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
+Wersja katalogowa: `./build.ps1 -PythonPath '…/python.exe' -OneDir`; wynik `dist/obMIARownia/obMIARownia.exe`. Alternatywnie ustaw `$env:OBMIAROWNIA_ONEDIR='1'` przed uruchomieniem PyInstaller. Wersja katalogowa ułatwia diagnostykę i wymianę bibliotek DLL. Plik pojedynczy przy starcie rozpakowuje zależności do katalogu tymczasowego, więc pierwsze uruchomienie może trwać kilka sekund. Dystrybucja nie jest podpisana cyfrowo. Zachowaj informacje licencyjne bibliotek przy dalszym udostępnianiu. Szczegóły: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
 
-Budowanie wymaga Windows i wcześniej pobranych pakietów. Instalacja offline: przygotuj na komputerze z internetem koła dla tej samej wersji Pythona i architektury przez `python -m pip download -r requirements-lock.txt -d wheelhouse`, a potem `python -m pip install --no-index --find-links wheelhouse -r requirements-lock.txt`.
+Budowanie wymaga Windows i wcześniej pobranych pakietów. Instalacja offline: przygotuj na komputerze z internetem koła dla tej samej wersji Pythona i architektury przez `python -m pip download --only-binary=:all: -r requirements-build.txt -d wheelhouse`, a potem `python -m pip install --no-index --find-links wheelhouse -r requirements-build.txt`.
+
+Dla instalacji offline samej aplikacji użyj `-c requirements-lock.txt -r requirements.txt`, a dla testów `-r requirements-test.txt`. Profil build zawiera `pefile` do kontroli PE na Windows. Opcjonalny `tools/verify_report.py` wymaga osobnego PyMuPDF; nie jest częścią aplikacji ani zwykłego pytest. Podział zależności nie jest deklaracją zmniejszenia EXE.
 
 ## Metody i ograniczenia
 
@@ -78,4 +91,8 @@ Wymagany jest jednoznaczny teren 2,5D (jedna wysokość dla XY), nie bryła z na
 
 W zakładce **Analiza** układ zadeklarowany, sugestie z wartości XY i ręczny wybór są pokazywane oddzielnie. Zakładka **Układy i osie** pozwala zadeklarować EPSG:2176–2180 oraz jawnie wskazać kolejność zapisu NE/EN. Zmiana wyboru wymaga ponownej analizy. Szacowanie działa offline przez pyproj/PROJ; nie potwierdza CRS i nie transformuje danych. Diagnostyka pozostaje w aplikacji, a sugestie nie są zapisywane jako pewne w eksporcie. Reguły, ograniczenia i pakowanie: [docs/CRS.md](docs/CRS.md).
 
-Kod: `saiyanpile/model.py`, `landxml.py`, `crs.py`, `engine.py`, `workflow.py`, `gui.py`, `view.py`, `report.py`. Szczegółowe decyzje, źródła dokumentacji bibliotek i licencje: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md). Log błędów aplikacji: `%TEMP%/SaiyanPile/application.log`.
+Kod: `obmiarownia/model.py`, `landxml.py`, `crs.py`, `engine.py`, `workflow.py`, `gui.py`, `view.py`, `report.py`. Szczegółowe decyzje, źródła dokumentacji bibliotek i licencje: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md). Log błędów aplikacji: `%TEMP%/obMIARownia/application.log`.
+
+## Zgodność danych
+
+Identyfikator `SaiyanPileSpatialReference` pozostaje bez zmian w odczycie i nowych eksportach LandXML, aby zachować ręczny wybór CRS ze starszych plików. Nie jest nazwą produktu. Raport PDF pozostaje neutralny. W nagłówku używane jest logo obMIARowni, a okna i EXE korzystają z osobnej ikony; obie grafiki można podmienić narzędziem `tools/prepare_branding.py`. Nowy katalog logów nie migruje ani nie zmienia logów SaiyanPile.

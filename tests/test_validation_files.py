@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 import pytest
-from saiyanpile.landxml import load
-from saiyanpile.engine import Options, analyze, calculate
+from obmiarownia.landxml import load
+from obmiarownia.engine import Options, analyze, calculate
 
 DATA = Path(__file__).parent/'data'
 CASES = json.loads((DATA/'validation.json').read_text(encoding='utf-8'))

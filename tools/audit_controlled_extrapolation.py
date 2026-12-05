@@ -6,9 +6,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import shapely
-from saiyanpile.engine import Options, analyze, calculate, plane
-from saiyanpile.landxml import load, save
-from saiyanpile.model import GeometryError, Mesh, parts
+from obmiarownia.engine import Options, analyze, calculate, plane
+from obmiarownia.landxml import load, save
+from obmiarownia.model import GeometryError, Mesh, parts
 from tools.audit_datasets import run_worker
 
 

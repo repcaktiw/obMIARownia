@@ -96,14 +96,14 @@ def metadata(path):
                             raise ValueError('Nieprawidłowe metadane źródłowe CRS')
                     selected=list(original)+[s for s in selected if s not in original]
             except (ValueError,TypeError):
-                raise GeometryError('Nieprawidłowe rozszerzenie metadanych CRS SaiyanPile.')
+                raise GeometryError('Nieprawidłowe rozszerzenie metadanych CRS obMIARownia.')
         declaration=parse_metadata(selected)
         manual=props.get('userCRS') or None
         if manual is not None and manual not in SUPPORTED:
-            raise GeometryError('Nieobsługiwany ręczny CRS w rozszerzeniu SaiyanPile.')
+            raise GeometryError('Nieobsługiwany ręczny CRS w rozszerzeniu obMIARownia.')
         axis=props.get('axisOrder') or None
         if axis not in (None,'NE','EN'):
-            raise GeometryError('Nieprawidłowa kolejność osi w rozszerzeniu SaiyanPile.')
+            raise GeometryError('Nieprawidłowa kolejność osi w rozszerzeniu obMIARownia.')
         result.append(SurfaceInfo(*fields,declaration,manual,axis))
     codes={s.crs_metadata.code for s in result}
     crs=next(iter(codes)) if len(codes)==1 else None

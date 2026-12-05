@@ -1,3 +1,6 @@
+# Shared constraints, not an installation profile. Use with -c, not -r.
+# Preserves the existing frozen versions; no dependency upgrades in this step.
+# Validated on Windows x64 / Python 3.13.7; profiles select what is installed.
 altgraph==0.17.5
 certifi==2026.11.20
 charset-normalizer==3.5.3
@@ -13,7 +16,7 @@ kiwisolver==1.5.1
 matplotlib==3.10.8
 numpy==2.2.6
 packaging==26.4
-pefile==2024.8.26
+pefile==2024.8.26 ; sys_platform == "win32"
 pillow==12.0.0
 pluggy==1.7.0
 Pygments==2.21.0
@@ -24,7 +27,7 @@ pypdf==6.4.1
 pyproj==3.7.2
 pytest==9.0.1
 python-dateutil==4.0.0
-pywin32-ctypes==0.2.3
+pywin32-ctypes==0.2.3 ; sys_platform == "win32"
 reportlab==4.4.5
 setuptools==84.2.1
 shapely==2.1.2

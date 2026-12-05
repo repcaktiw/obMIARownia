@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 import shapely
-from saiyanpile.model import Mesh, GeometryError, holes, validate
-from saiyanpile.engine import Options, analyze, calculate, fill_holes, boundary_reference
-from saiyanpile.landxml import load, save, metadata
+from obmiarownia.model import Mesh, GeometryError, holes, validate
+from obmiarownia.engine import Options, analyze, calculate, fill_holes, boundary_reference
+from obmiarownia.landxml import load, save, metadata
 
 
 def square(z=0, x=0, width=1, alternate=False):

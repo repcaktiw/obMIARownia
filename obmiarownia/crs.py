@@ -20,6 +20,8 @@ MIN_SAMPLE_SUPPORT = .8
 SAMPLE_LIMIT = 2048
 CHUNK_SIZE = 65536
 AXES = {'NE': 'N E H (X=północ, Y=wschód)', 'EN': 'E N H (pierwsza=wschód)'}
+# Stable on-disk LandXML identifier shared with existing SaiyanPile exports.
+# This is a data-format identifier, not the application brand.
 FEATURE_CODE = 'SaiyanPileSpatialReference'
 
 

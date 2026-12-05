@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
-from saiyanpile.landxml import events, metadata, save
-from saiyanpile.model import Mesh
+from obmiarownia.landxml import events, metadata, save
+from obmiarownia.model import Mesh
 
 
 def inspect(path, output, diagnostic_copy=False):

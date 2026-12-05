@@ -9,8 +9,8 @@ import sys
 from time import perf_counter
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
-from saiyanpile.model import Mesh
-from saiyanpile.engine import analyze, calculate
+from obmiarownia.model import Mesh
+from obmiarownia.engine import analyze, calculate
 
 
 def grid(n,z):

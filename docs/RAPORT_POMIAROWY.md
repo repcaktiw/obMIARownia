@@ -12,9 +12,13 @@ Informacje o pominięciach, dziurach góry poza modelem i ekstrapolacji pochodz�
 
 ## Weryfikacja
 
+Bieżące wyniki obMIARowni: [PRZEMIANOWANIE.md](PRZEMIANOWANIE.md).
+Poniższy opis czterech raportów i liczba 43 zaliczonych testów dotyczą
+historycznej weryfikacji poprzednika, nie ponownego pomiaru danych H1.
+
 ```powershell
-.venv313/Scripts/python -m pytest -q
-.venv313/Scripts/python tools/verify_report.py
+.venv-obmiarownia/Scripts/python -m pytest -q
+.venv-obmiarownia/Scripts/python tools/verify_report.py
 ```
 
 Druga komenda wymaga opcjonalnego pakietu PyMuPDF, używanego tylko do kontroli, i tworzy PDF, kolorowe oraz czarno-białe PNG i zapis wartości wejściowych w `output/pdf/`. Korzysta z dostępnego przykładu demonstracyjnego i modeli H1, jeśli znajdują się w `_haldy`, oraz jawnie utworzonych geometrii testowych dla pominięć, ekstrapolacji i wypełnienia dziur. Geometrie testowe nigdy nie zastępują danych użytkownika w aplikacji.

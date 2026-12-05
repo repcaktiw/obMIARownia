@@ -7,8 +7,8 @@ import struct
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import pefile
-from saiyanpile import __version__
-from saiyanpile.branding import asset_path
+from obmiarownia import __version__
+from obmiarownia.branding import APP_NAME, asset_path
 
 
 def verify(executable):
@@ -45,6 +45,7 @@ def verify(executable):
                 for table in section.StringTable:
                     strings.update({k.decode('utf-8'):v.decode('utf-8') for k,v in table.entries.items()})
     assert strings['FileVersion']==__version__ and strings['ProductVersion']==__version__
+    assert strings['ProductName']==APP_NAME and strings['OriginalFilename']==APP_NAME+'.exe'
     fixed=image.VS_FIXEDFILEINFO[0]
     numbers=tuple(map(int,__version__.split('.')))+(0,)
     assert (fixed.FileVersionMS>>16,fixed.FileVersionMS&65535,fixed.FileVersionLS>>16,fixed.FileVersionLS&65535)==numbers
@@ -55,7 +56,7 @@ def verify(executable):
 
 
 if __name__=='__main__':
-    result=verify(Path('dist/SaiyanPile.exe'))
+    result=verify(Path('dist/obMIARownia.exe'))
     folder=Path('output/branding');folder.mkdir(parents=True,exist_ok=True)
     (folder/'exe-resources.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print('EXE version and all icon frames verified:',result['version'])

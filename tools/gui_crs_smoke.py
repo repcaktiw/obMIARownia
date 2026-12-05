@@ -5,9 +5,9 @@ import sys
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
-from saiyanpile.gui import App
-from saiyanpile.landxml import save
-from saiyanpile.model import Mesh
+from obmiarownia.gui import App
+from obmiarownia.landxml import save
+from obmiarownia.model import Mesh
 from tools.gui_dataset_smoke import select,wait
 
 
@@ -24,7 +24,7 @@ if __name__=='__main__':
     app.report_callback_exception=lambda exc,value,tb:messages.append(str(value))
     result={}
     try:
-        with patch('saiyanpile.gui.messagebox.showerror',side_effect=lambda title,message,**_:messages.append(str(message))):
+        with patch('obmiarownia.gui.messagebox.showerror',side_effect=lambda title,message,**_:messages.append(str(message))):
             select(app,folder/'top.xml',folder/'bottom.xml')
             app.run_analysis();wait(app)
             assert app.workflow.ready

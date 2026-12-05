@@ -1,5 +1,8 @@
 # Pełny TIN w podglądzie i PDF - 04.12.2026
 
+Pomiary poniżej pochodzą z poprzednika aplikacji. Polecenia dostosowano do
+obMIARowni; bieżące wyniki testów: [PRZEMIANOWANIE.md](PRZEMIANOWANIE.md).
+
 ## Przyczyna przerw
 
 Dotychczasowe `np.linspace(0, count-1, 20000, dtype=int)` wybierało pojedyncze ściany z listy. Nie była to decymacja przez zwijanie krawędzi ani triangulacja uproszczonej powierzchni. Odrzucone ściany pozostawiały puste miejsca. Zmiana kolejności ścian w pliku wpływała na rozkład przerw. Obliczenia miały pełne dane, ale zarówno GUI, jak i raport otrzymywały niepełny obraz.
@@ -52,9 +55,9 @@ Skontrolowano wizualnie sześć rzeczywistych modeli góry, trzy obroty H3G w ci
 ## Odtworzenie
 
 ```powershell
-.venv313/Scripts/python.exe -m pytest -q
-.venv313/Scripts/python.exe tools/benchmark_view.py --input _haldy --output output/render_review/all
-.venv313/Scripts/python.exe tools/benchmark_view.py --input _haldy/H3G.xml --output output/render_review/rotations --angles 45 75 225 --dark
+.venv-obmiarownia/Scripts/python.exe -m pytest -q
+.venv-obmiarownia/Scripts/python.exe tools/benchmark_view.py --input _haldy --output output/render_review/all
+.venv-obmiarownia/Scripts/python.exe tools/benchmark_view.py --input _haldy/H3G.xml --output output/render_review/rotations --angles 45 75 225 --dark
 ```
 
 Surowe pomiary: `output/render_review/all/measurements.json`, `output/render_review/rotations/measurements.json`. Każdy przebieg zapisuje podglądy PNG. Raport kontrolny: `output/pdf/H3G_pelny_TIN.pdf`. Modele użytkownika i wygenerowane wyniki pozostają w katalogach ignorowanych przez Git.

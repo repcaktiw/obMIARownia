@@ -1,0 +1,6 @@
+# build.ps1 runs the full test suite before packaging the EXE.
+-r requirements-test.txt
+# Also the PEP 517 backend for building the Python distribution.
+setuptools==84.2.1
+# Direct import in tools/verify_branding.py; PE verification is Windows-only.
+pefile==2024.8.26 ; sys_platform == "win32"

@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
-from saiyanpile.model import Mesh
-from saiyanpile.landxml import save
+from obmiarownia.model import Mesh
+from obmiarownia.landxml import save
 
 
 def demo():

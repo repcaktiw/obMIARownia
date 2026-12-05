@@ -1,3 +1,5 @@
+> Archiwum weryfikacji SaiyanPile sprzed przemianowania. Nazwy EXE, ścieżki i wyniki poniżej opisują poprzednika, nie bieżącą obMIARownię. Aktualny raport: [PRZEMIANOWANIE.md](PRZEMIANOWANIE.md). Obecny PDF jest jednostronicowy — zob. [RAPORT_POMIAROWY.md](RAPORT_POMIAROWY.md).
+
 # Weryfikacja wersji 0.1.0
 
 Data: **03.12.2026**. Wszystkie podane poniżej pomiary i testy rzeczywiście wykonano. Brak danych użytkownika nie wstrzymał implementacji, ale nie jest zastąpiony deklaracją dokładności geodezyjnej.

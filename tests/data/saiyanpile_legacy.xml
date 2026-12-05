@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2" date="2026-12-05" time="16:05:03" language="Polish" readOnly="false">
+<Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" angularUnit="decimal degrees" directionUnit="decimal degrees"/></Units>
+<CoordinateSystem name="EPSG:2176" epsgCode="2176"/>
+<Surfaces>
+<Surface name="Legacy CRS" desc=""><Definition surfType="TIN"><Pnts>
+<P id="1">5921949 5470277 2</P>
+<P id="2">5921949 5470278 2</P>
+<P id="3">5921950 5470277 2</P>
+</Pnts><Faces>
+<F>1 2 3</F>
+</Faces></Definition><Feature code="SaiyanPileSpatialReference"><Property label="userCRS" value="EPSG:2177"/><Property label="axisOrder" value="NE"/><Property label="sourceAxisOrder" value="NE"/></Feature></Surface>
+</Surfaces></LandXML>

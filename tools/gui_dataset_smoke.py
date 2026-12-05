@@ -6,8 +6,8 @@ import sys
 from time import monotonic, sleep
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from saiyanpile.gui import App
-from saiyanpile.landxml import metadata
+from obmiarownia.gui import App
+from obmiarownia.landxml import metadata
 
 
 def wait(app, timeout=180):
@@ -40,7 +40,7 @@ if __name__=='__main__':
     app=App()
     app.withdraw()
     try:
-        with patch('saiyanpile.gui.messagebox.showerror',side_effect=lambda title,message,**_:messages.append(str(message))):
+        with patch('obmiarownia.gui.messagebox.showerror',side_effect=lambda title,message,**_:messages.append(str(message))):
             select(app,'output/dataset_audit/controlled-polupin/PLAC-plus-2m-CONTROL.xml','_haldy2/PLAC_ektrapolacja_Polupin.xml')
             app.run_analysis();wait(app)
             assert app.workflow.ready and app.workflow.analysis.extrapolation_area>0

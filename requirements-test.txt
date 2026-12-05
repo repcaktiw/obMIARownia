@@ -1,0 +1,7 @@
+# Full existing test suite, including Windows version-resource tests.
+-c requirements-lock.txt
+-r requirements.txt
+pytest==9.0.1
+pypdf==6.4.1
+# tests/test_branding.py uses PyInstaller.utils.win32.versioninfo.
+pyinstaller==6.17.0

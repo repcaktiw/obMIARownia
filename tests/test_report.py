@@ -3,11 +3,11 @@ from copy import deepcopy
 import numpy as np
 import pytest
 from pypdf import PdfReader
-from saiyanpile.engine import Options, analyze, calculate
-from saiyanpile.model import Mesh
-from saiyanpile.report import export_pdf, number, ReportLayoutError, source_name
-from saiyanpile.view import render
-from saiyanpile import __version__
+from obmiarownia.engine import Options, analyze, calculate
+from obmiarownia.model import Mesh
+from obmiarownia.report import export_pdf, number, ReportLayoutError, source_name
+from obmiarownia.view import render
+from obmiarownia import __version__
 from test_engine import square, ring
 
 
@@ -31,7 +31,7 @@ def read_report(tmp_path, analysis, name='Hałda ćwiczeniowa — Łódź', **kw
     assert result == before
     np.testing.assert_array_equal(points,analysis.top.points)
     np.testing.assert_array_equal(faces,analysis.top.faces)
-    assert not any(term in text for term in ('EPSG','Układy','LandXML','trójkątów.', 'Podpis','Pieczątka',__version__))
+    assert not any(term in text for term in ('EPSG','Układy','LandXML','trójkątów.', 'Podpis','Pieczątka',__version__,'obMIARownia','SaiyanPile'))
     return text
 
 
@@ -103,7 +103,7 @@ def test_boundary_does_not_claim_bottom_filling_from_stale_checkbox(tmp_path):
 
 
 def test_crs_diagnostics_never_enter_client_pdf(tmp_path):
-    from saiyanpile.crs import with_interpretation
+    from obmiarownia.crs import with_interpretation
     top=with_interpretation(square(3),'EPSG:2176','NE')
     a=analyze(top,square(1))
     a.messages.append('CRS: Test jednostek i metry; niejednoznaczność EPSG:2176.')

@@ -40,11 +40,13 @@ Sieć PROJ jest wyłączana przed diagnostyką i parsowaniem CRS. Do rzutowania 
 ## Weryfikacja
 
 ```powershell
-.venv313/Scripts/python -m pytest -q
-.venv313/Scripts/python tools/gui_crs_smoke.py
+.venv-obmiarownia/Scripts/python -m pytest -q
+.venv-obmiarownia/Scripts/python tools/gui_crs_smoke.py
 ./build.ps1
-Start-Process -FilePath ./dist/SaiyanPile.exe -ArgumentList '--self-test output/selftest_crs_exe' -WindowStyle Hidden -Wait
+Start-Process -FilePath ./dist/obMIARownia.exe -ArgumentList '--self-test output/selftest_crs_exe' -WindowStyle Hidden -Wait
 Get-Content output/selftest_crs_exe/selftest.json
 ```
 
 Testy obejmują znane lokalizacje Szczecina, Poznania, Warszawy, Białegostoku i Łodzi, oba zapisy osi, granice pasów, błędne i sprzeczne metadane, układy lokalne, wartości odstające, brak pokrycia, wybory użytkownika, eksport po przestawieniu osi, zachowanie geometrii/objętości oraz zabronione połączenia sieciowe. Test GUI sprawdza również unieważnianie wyników i ponowną ocenę pokrycia po każdej zmianie wyboru.
+
+Kod `SaiyanPileSpatialReference` jest celowo zachowanym identyfikatorem formatu danych. obMIARownia odczytuje stare eksporty i nadal zapisuje ten kod; ręczny CRS nie zastępuje deklaracji źródłowej. Stały wzorzec zgodności: `tests/data/saiyanpile_legacy.xml`.

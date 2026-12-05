@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 from PIL import Image
 from matplotlib import colormaps
-from saiyanpile.model import Mesh
-from saiyanpile.view import project, render
-from saiyanpile.engine import Options, analyze, calculate
-from saiyanpile.report import export_pdf
+from obmiarownia.model import Mesh
+from obmiarownia.view import project, render
+from obmiarownia.engine import Options, analyze, calculate
+from obmiarownia.report import export_pdf
 from pypdf import PdfReader
 
 

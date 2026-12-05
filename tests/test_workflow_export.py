@@ -1,10 +1,10 @@
 from datetime import date
 import pytest
 from pypdf import PdfReader
-from saiyanpile.engine import analyze, calculate, Options
-from saiyanpile.workflow import Workflow
-from saiyanpile.report import export_pdf
-from saiyanpile.view import render
+from obmiarownia.engine import analyze, calculate, Options
+from obmiarownia.workflow import Workflow
+from obmiarownia.report import export_pdf
+from obmiarownia.view import render
 from test_engine import square
 
 

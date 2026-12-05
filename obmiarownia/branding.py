@@ -3,7 +3,8 @@ import logging
 from pathlib import Path
 import sys
 
-APP_USER_MODEL_ID = 'SaiyanPile.Desktop.Application'
+APP_NAME = 'obMIARownia'
+APP_USER_MODEL_ID = 'obMIARownia.Desktop.Application'
 
 
 def asset_path(name):

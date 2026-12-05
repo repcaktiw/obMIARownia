@@ -23,7 +23,8 @@ if ($PythonPath) {
     }
 } else {
     # Prefer the tested project environment, independent of the activated venv.
-    $candidates = @((Join-Path $PSScriptRoot '.venv313/Scripts/python.exe'), 'python',
+    $candidates = @((Join-Path $PSScriptRoot '.venv-obmiarownia/Scripts/python.exe'),
+                    (Join-Path $PSScriptRoot '.venv313/Scripts/python.exe'), 'python',
                     (Join-Path $PSScriptRoot '.venv/Scripts/python.exe'))
     $pyenvVersions = Join-Path $env:USERPROFILE '.pyenv/pyenv-win/versions'
     if (Test-Path -LiteralPath $pyenvVersions) {
@@ -59,13 +60,13 @@ Write-Host "Python do budowania: $PythonPath (3.$($pythonInfo.minor), 64-bit)"
 & $PythonPath -m venv $buildVenv
 if ($LASTEXITCODE -ne 0) { throw 'Nie udało się utworzyć środowiska. Wskaż Python 3.11-3.13 przez -PythonPath.' }
 $buildPython = Join-Path $buildVenv 'Scripts/python.exe'
-& $buildPython -m pip install --only-binary=:all: -r requirements.txt
+& $buildPython -m pip install --only-binary=:all: -r requirements-build.txt
 if ($LASTEXITCODE -ne 0) { throw 'Instalacja zależności nie powiodła się.' }
 $testTemp = Join-Path $buildVenv ('pytest-temp-' + [guid]::NewGuid().ToString('N'))
 $testCache = Join-Path $buildVenv 'pytest-cache'
 & $buildPython -m pytest -q --basetemp $testTemp -o "cache_dir=$testCache"
 if ($LASTEXITCODE -ne 0) { throw 'Testy nie przeszły. Przerwano budowanie.' }
-if ($OneDir) { $env:SAIYANPILE_ONEDIR = '1' } else { $env:SAIYANPILE_ONEDIR = '0' }
-& $buildPython -m PyInstaller --noconfirm --workpath (Join-Path $buildVenv 'pyinstaller') SaiyanPile.spec
+if ($OneDir) { $env:OBMIAROWNIA_ONEDIR = '1' } else { $env:OBMIAROWNIA_ONEDIR = '0' }
+& $buildPython -m PyInstaller --noconfirm --workpath (Join-Path $buildVenv 'pyinstaller') obMIARownia.spec
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller zakończył się błędem.' }
-Write-Host 'Gotowe: dist/SaiyanPile.exe (lub dist/SaiyanPile/SaiyanPile.exe dla -OneDir).'
+Write-Host 'Gotowe: dist/obMIARownia.exe (lub dist/obMIARownia/obMIARownia.exe dla -OneDir).'

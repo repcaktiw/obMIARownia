@@ -8,11 +8,11 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import pymupdf as fitz
 import numpy as np
-from saiyanpile.landxml import load
-from saiyanpile.model import Mesh
-from saiyanpile.engine import Options, analyze, calculate
-from saiyanpile.report import export_pdf, number
-from saiyanpile.view import render
+from obmiarownia.landxml import load
+from obmiarownia.model import Mesh
+from obmiarownia.engine import Options, analyze, calculate
+from obmiarownia.report import export_pdf, number
+from obmiarownia.view import render
 
 
 def verify(name, analysis, title, **metadata):

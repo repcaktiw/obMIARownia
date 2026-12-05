@@ -17,7 +17,7 @@ from .report import export_pdf
 from .view import render
 from .workflow import Workflow
 from .crs import SUPPORTED, with_interpretation
-from .branding import asset_path,prepare_windows_identity,set_window_icon
+from .branding import APP_NAME,asset_path,prepare_windows_identity,set_window_icon
 
 BG = ('#F2F5F7', '#111820')
 PANEL = ('#FFFFFF', '#1B2732')
@@ -35,7 +35,7 @@ class App(ctk.CTk):
         super().__init__()
         set_window_icon(self,default=True)
         ctk.set_appearance_mode('Dark')
-        self.title(f'HAŁDA | SaiyanPile {__version__}')
+        self.title(f'{APP_NAME} {__version__} | Hałdy')
         self.geometry('1500x900')
         self.minsize(860, 680)
         self.configure(fg_color=BG)
@@ -83,9 +83,9 @@ class App(ctk.CTk):
         header = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=0)
         header.grid(row=0, column=0, sticky='ew')
         header.grid_columnconfigure(0, weight=1)
-        with Image.open(asset_path('app.png')) as logo:
-            self.logo_image=ctk.CTkImage(light_image=logo.copy(),dark_image=logo.copy(),size=(44,44))
-        self.label(header, '  HAŁDA | Analiza objętości',image=self.logo_image,compound='left',font=ctk.CTkFont(size=23, weight='bold')).grid(row=0, column=0, padx=22, pady=10, sticky='w')
+        with Image.open(asset_path('logo.png')) as logo:
+            self.logo_image=ctk.CTkImage(light_image=logo.copy(),dark_image=logo.copy(),size=(144,96))
+        self.label(header, '  Analiza objętości hałd',image=self.logo_image,compound='left',font=ctk.CTkFont(size=23, weight='bold')).grid(row=0, column=0, padx=22, pady=10, sticky='w')
         switch = ctk.CTkSwitch(header, text='Ciemny motyw', variable=self.theme, command=self.change_theme,
                                text_color=TEXT, progress_color=ACCENT)
         switch.grid(row=0, column=1, padx=16)
@@ -553,8 +553,8 @@ class App(ctk.CTk):
         self.stages.configure(text='Dane  →  Analiza  →  Obliczenia  →  Eksport     |     Zapisano')
 
     def help(self):
-        messagebox.showinfo('Pomoc | HAŁDA',
-            f'SaiyanPile {__version__}\n\n'
+        messagebox.showinfo(f'Pomoc | {APP_NAME}',
+            f'{APP_NAME} {__version__}\n\n'
             '1. Wybierz tryb i powierzchnie LandXML TIN.\n2. Naciśnij Analiza i przeczytaj komunikaty.\n'
             '3. Opcjonalnie zaznacz wypełnienie dziur i wykonaj analizę ponownie.\n'
             '4. Jeżeli brakuje pokrycia zewnętrznego dołu, zaakceptuj ekstrapolację.\n5. Oblicz i eksportuj wyniki.\n\n'
@@ -575,7 +575,7 @@ class App(ctk.CTk):
 
 
 def main():
-    log_dir = Path(tempfile.gettempdir()) / 'SaiyanPile'
+    log_dir = Path(tempfile.gettempdir()) / APP_NAME
     log_dir.mkdir(exist_ok=True)
     logging.basicConfig(filename=log_dir/'application.log',level=logging.INFO,encoding='utf-8',
                         format='%(asctime)s %(levelname)s %(message)s')

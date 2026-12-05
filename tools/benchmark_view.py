@@ -16,8 +16,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
 
 def run_one(path, folder, angles, dark):
-    from saiyanpile.landxml import load
-    from saiyanpile.view import render
+    from obmiarownia.landxml import load
+    from obmiarownia.view import render
     from tools.benchmark import peak_memory
     def fingerprint(mesh):
         digest = hashlib.sha256()

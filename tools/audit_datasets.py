@@ -17,9 +17,9 @@ import traceback
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import shapely
-from saiyanpile.engine import Options, analyze, calculate
-from saiyanpile.landxml import load, save
-from saiyanpile.model import GeometryError, holes, parts, validate
+from obmiarownia.engine import Options, analyze, calculate
+from obmiarownia.landxml import load, save
+from obmiarownia.model import GeometryError, holes, parts, validate
 from tools.benchmark import peak_memory
 
 

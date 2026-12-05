@@ -4,9 +4,9 @@ import sys
 import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from PIL import ImageGrab
-from saiyanpile.gui import App
-from saiyanpile.engine import MODES
-from saiyanpile.landxml import metadata
+from obmiarownia.gui import App
+from obmiarownia.engine import MODES
+from obmiarownia.landxml import metadata
 
 
 def wait(app,timeout=60):

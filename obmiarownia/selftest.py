@@ -9,15 +9,15 @@ def run(folder):
     folder.mkdir(parents=True,exist_ok=True)
     try:
         import numpy as np
-        from saiyanpile.model import Mesh
-        from saiyanpile.engine import Options, analyze, calculate
-        from saiyanpile.landxml import save, load
-        from saiyanpile.view import render
-        from saiyanpile.report import export_pdf
-        from saiyanpile.gui import App
-        from saiyanpile import __version__
-        from saiyanpile.branding import asset_path
-        from saiyanpile.crs import diagnose
+        from obmiarownia.model import Mesh
+        from obmiarownia.engine import Options, analyze, calculate
+        from obmiarownia.landxml import save, load
+        from obmiarownia.view import render
+        from obmiarownia.report import export_pdf
+        from obmiarownia.gui import App
+        from obmiarownia import __version__
+        from obmiarownia.branding import APP_NAME, asset_path
+        from obmiarownia.crs import diagnose
         from pyproj import network,datadir
         import sys
         database=Path(datadir.get_data_dir())/'proj.db'
@@ -55,8 +55,8 @@ def run(folder):
         app.after(350,app.quit)
         app.mainloop()  # include CustomTkinter's delayed titlebar icon setup
         app.update()
-        assert __version__ in app.title()
-        assert asset_path('app.png').is_file() and asset_path('app.ico').is_file()
+        assert APP_NAME in app.title() and __version__ in app.title()
+        assert all(asset_path(name).is_file() for name in ('logo.png','app.png','app.ico'))
         branding={'version':__version__,'window_title':app.title(),'logo':True}
         if sys.platform=='win32':
             assert app.windows_identity_set
