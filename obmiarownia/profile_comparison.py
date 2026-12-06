@@ -1,15 +1,16 @@
 """Closed cut/fill regions between two source profiles, in t,H metres.
 
 Cut is measurement above reference; fill is measurement below reference.
-Only topologically proven interior holes are bridged. There is no exterior
-extension, automatic joining of components, DXF, report or GUI dependency.
+Only topologically proven interior holes are bridged. Exterior reference ends
+extend at the slope of their last available source span, clipped to measured
+domains. Measurement components are never joined by this extrapolation.
 """
 from dataclasses import dataclass
 from math import fsum, isfinite
 
 from .earthworks_table import MISSING_MEASUREMENT, SectionAreas, SectionDiagnostic
 from .terrain_profile import (
-    ProfileGap, ProfileSpan, TerrainProfile, ProfileGeometryError,
+    ProfileGap, ProfilePoint, ProfileSpan, TerrainProfile, ProfileGeometryError,
 )
 
 
@@ -53,6 +54,15 @@ class EarthworksRegion:
 
 
 @dataclass(frozen=True)
+class ReferenceExtension:
+    side: str  # left=min(t), right=max(t) on the plot, not physical road sides
+    span: ProfileSpan  # origin=reference_extrapolation, no source TIN face
+    anchor: ProfilePoint
+    slope: float  # dH/dt, m/m
+    source_span: ProfileSpan  # actual reference span supplying the slope
+
+
+@dataclass(frozen=True)
 class ProfileComparison:
     measurement: TerrainProfile
     reference: TerrainProfile
@@ -70,6 +80,7 @@ class ProfileComparison:
     measurement_missing: bool
     complete: bool
     diagnostics: tuple[SectionDiagnostic, ...]
+    reference_extensions: tuple[ReferenceExtension, ...] = ()
 
     def to_section_areas(self, station: float | None = None) -> SectionAreas:
         """Transfer complete areas/diagnostics; never pass partial areas silently.
@@ -136,6 +147,10 @@ def _prepare(profile, spans, role, interest, diagnostics):
     for gap in profile.gaps:
         if not any(max(lo, gap.t_start) < min(hi, gap.t_end) for lo, hi in interest):
             continue
+        if role == 'reference' and (not spans or gap.t_end <= spans[0].start.t
+                                   or gap.t_start >= spans[-1].end.t):
+            # Exterior ends have a separate slope-based rule, not hole filling.
+            continue
         if gap.kind == 'internal_hole' and gap.t_start in by_end and gap.t_end in by_start:
             added.append(ProfileSpan(by_end[gap.t_start].end, by_start[gap.t_end].start,
                                      (), origin='gap_bridge'))
@@ -160,6 +175,56 @@ def _height(span, t):
         return span.end.h
     return _finite(span.start.h + (t-span.start.t)/(span.end.t-span.start.t)
                    * (span.end.h-span.start.h), 'Interpolacja H [m]')
+
+
+def _extend_reference(prepared, source, domain, diagnostics):
+    """Extrapolate only exterior ends, retaining the exact slope support.
+
+    Each new span lies within one measured domain: never draw a synthetic
+    reference line through a gap between disconnected measurement components.
+    Unknown interior reference gaps are not extrapolated across.
+    """
+    if not domain:
+        return prepared, ()
+    if not source:
+        diagnostics.append(SectionDiagnostic('reference:extrapolation_unavailable',
+            'Brak odcinka odniesienia o dodatniej długości: nie można wyznaczyć spadku '
+            'do ekstrapolacji. Sam punkt lub brak danych nie wystarcza.'))
+        return prepared, ()
+    extensions = []
+    for side, support, anchor, bounds in (
+        ('left', source[0], source[0].start, (domain[0][0], source[0].start.t)),
+        ('right', source[-1], source[-1].end, (source[-1].end.t, domain[-1][1])),
+    ):
+        ranges = [(max(lo, bounds[0]), min(hi, bounds[1])) for lo, hi in domain
+                  if max(lo, bounds[0]) < min(hi, bounds[1])]
+        if not ranges:
+            continue
+        try:
+            length = _finite(support.end.t-support.start.t, 'Długość podpory ekstrapolacji')
+            slope = _finite((support.end.h-support.start.h)/length, 'Spadek odniesienia dH/dt')
+
+            def point(t):
+                if t == anchor.t:
+                    return anchor
+                h = _finite(anchor.h+slope*(t-anchor.t), 'Ekstrapolowana rzędna odniesienia')
+                return ProfilePoint(t, h, (), -1)
+
+            side_extensions = tuple(ReferenceExtension(side,
+                ProfileSpan(point(lo), point(hi), (), origin='reference_extrapolation'),
+                anchor, slope, support) for lo, hi in ranges)
+        except ProfileComparisonError as exc:
+            diagnostics.append(SectionDiagnostic('reference:extrapolation_unavailable',
+                f'Strona {side}: nie można wiarygodnie wyznaczyć ekstrapolacji: {exc}'))
+            continue
+        extensions.extend(side_extensions)
+        for extension in side_extensions:
+            span = extension.span
+            diagnostics.append(SectionDiagnostic(f'reference:extrapolated_{side}',
+                f'Ekstrapolacja odniesienia do {"mniejszych" if side == "left" else "większych"} t, '
+                f't=[{span.start.t:.17g}, {span.end.t:.17g}] m, '
+                f'spadek dH/dt={slope:.17g}; osobna geometria reference_extrapolation.'))
+    return tuple(sorted((*prepared, *(e.span for e in extensions)), key=lambda s: s.start.t)), tuple(extensions)
 
 
 @dataclass(frozen=True)
@@ -220,9 +285,10 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
     An explicit range clips that domain. Close vertically at each boundary.
     Equality uses exact float values; no tolerance discards small real areas.
     Preserve contacts/coincidence, source spans and every bridge's provenance.
-    Partial reference coverage gives partial regions and complete=False; the
-    table adapter refuses them. A completely absent measurement gives explicit
-    missing zero areas and can be passed to the table with its alert.
+    Reference exterior ends extend to measured boundaries at their source end
+    slopes, with separate provenance and diagnostics. Missing slope support or
+    unresolved interior coverage gives complete=False and blocks the table.
+    Completely absent measurement still gives explicit missing zero areas.
     """
     m, r = _source_spans(measurement), _source_spans(reference)
     if measurement.line != reference.line:
@@ -249,7 +315,9 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
     domain = _ranges((max(s.start.t, window[0]) if window else s.start.t,
                       min(s.end.t, window[1]) if window else s.end.t)
                      for s in m if window is None or max(s.start.t, window[0]) < min(s.end.t, window[1]))
+    reference_source = r
     r, rt = _prepare(reference, r, 'reference', domain, diagnostics)
+    r, extensions = _extend_reference(r, reference_source, domain, diagnostics)
     cells, coverage, coincident, contacts = [], [], [], set()
     i = j = 0
     while i < len(m) and j < len(r):
@@ -296,7 +364,8 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
             missing_ranges.append(UncomparedRange(cursor, hi, 'reference_missing'))
     if missing_ranges:
         diagnostics.append(SectionDiagnostic('reference_missing',
-            'Brak pokrycia odniesienia w części pomiaru: pola są częściowe; bez przedłużania profilu.'))
+            'Brak wymaganego pokrycia odniesienia w części pomiaru mimo obsługi jego skrajów: '
+            'pola są częściowe; sprawdź podporę spadku lub wewnętrzne przerwy.'))
     missing = not domain and not measurement.isolated_points
     # An explicit range outside an existing measured profile is an empty
     # selection, not proof of completely missing measurement.
@@ -311,4 +380,4 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
     return ProfileComparison(measurement, reference, m, r, domain, covered, mt+rt,
         tuple(missing_ranges), tuple(sorted(p for p in contacts if not any(lo <= p[0] <= hi for lo, hi in equal))),
         equal, regions, _sum(p.area for p in regions if p.kind == 'cut'),
-        _sum(p.area for p in regions if p.kind == 'fill'), missing, complete, tuple(diagnostics))
+        _sum(p.area for p in regions if p.kind == 'fill'), missing, complete, tuple(diagnostics), extensions)

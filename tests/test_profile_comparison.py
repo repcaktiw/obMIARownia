@@ -235,10 +235,12 @@ def test_contact_only_measurement_is_not_fabricated_missing_or_a_table_area():
     with pytest.raises(ProfileComparisonError): result.to_section_areas(0)
 
 
-def test_disjoint_profile_domains_can_report_a_single_common_endpoint():
+def test_reference_end_anchored_at_measurement_boundary_is_extrapolated():
     result = compare_profiles(strip([(0,1),(1,0)]),strip([(1,0),(2,1)]))
     assert result.intersection_points == ((1,0),)
-    assert result.regions == () and not result.complete
+    assert result.complete and result.cut_area == 1 and result.fill_area == 0
+    assert result.reference_extensions[0].side == 'left'
+    assert_geometry(result)
 
 
 def test_selected_range_outside_existing_measurement_is_not_missing_measurement():
@@ -263,14 +265,14 @@ def test_source_height_seam_keeps_raw_heights_and_separate_closed_regions():
     assert_geometry(result)
 
 
-def test_reference_edge_gaps_return_partial_regions_without_extension_or_table_export():
+def test_reference_edge_gaps_are_extended_and_included_in_table_areas():
     result = compare_profiles(strip([(0,2),(10,2)]), strip([(2,0),(8,0)]))
-    assert result.cut_area == 12 and result.fill_area == 0
-    assert not result.complete and not result.measurement_missing
-    assert [(g.t_start,g.t_end) for g in result.uncompared_ranges] == [(0,2),(8,10)]
-    assert result.compared_ranges == ((2,8),)
-    with pytest.raises(ProfileComparisonError, match='Niepełne'):
-        result.to_section_areas(0)
+    assert result.cut_area == 20 and result.fill_area == 0
+    assert result.complete and not result.measurement_missing
+    assert result.uncompared_ranges == ()
+    assert result.compared_ranges == ((0,10),)
+    assert result.to_section_areas(0).cut_area == 20
+    assert [e.side for e in result.reference_extensions] == ['left','right']
     assert_geometry(result)
     covered = compare_profiles(strip([(0,2),(10,2)]), strip([(2,0),(8,0)]), t_range=(3,7))
     assert covered.complete and covered.cut_area == 8
@@ -283,6 +285,7 @@ def test_complete_missing_measurement_and_table_transfer_with_neighbouring_alert
     result = compare_profiles(m,r)
     assert result.complete and result.measurement_missing and result.regions == ()
     assert result.cut_area == result.fill_area == 0
+    assert result.reference_extensions == ()
     missing = result.to_section_areas(25)
     table = build_earthworks_table([SectionAreas(0,10,0), missing, SectionAreas(50,20,0)])
     assert table.total_cut_volume == 375 and table.balance == -375
@@ -297,7 +300,101 @@ def test_reference_completely_missing_is_not_valid_zero_measurement():
     result = compare_profiles(m,r)
     assert not result.complete and not result.measurement_missing
     assert [(g.t_start,g.t_end) for g in result.uncompared_ranges] == [(0,10)]
+    assert any(n.code == 'reference:extrapolation_unavailable' for n in result.diagnostics)
     with pytest.raises(ProfileComparisonError): result.to_section_areas(0)
+
+
+@pytest.mark.parametrize('lo,hi,sides', [(2,10,['left']),(0,8,['right']),(2,8,['left','right'])])
+@pytest.mark.parametrize('slope,cut,fill', [(1,24.5,4.5),(-1,120,0),(0,70,0)])
+def test_reference_extrapolation_sides_slopes_and_independent_analytic_areas(lo,hi,sides,slope,cut,fill):
+    # M(t)=10, R(t)=3+slope*t, 0<=t<=10. For slope=1 the root is 7:
+    # cut=7*7/2=24.5, fill=3*3/2=4.5; slope=-1 integrates 7+t to120;
+    # slope=0 gives a rectangle 7*10=70. Same equations on each extension.
+    m = strip([(0,10),(10,10)])
+    r = strip([(lo,3+slope*lo),(hi,3+slope*hi)])
+    before_m,before_r = m.fragments,r.fragments
+    result = compare_profiles(m,r)
+    assert result.complete and result.uncompared_ranges == ()
+    assert (result.cut_area,result.fill_area) == pytest.approx((cut,fill),abs=1e-12,rel=0)
+    assert [e.side for e in result.reference_extensions] == sides
+    for extension in result.reference_extensions:
+        span = extension.span
+        assert extension.slope == slope
+        assert span.origin == 'reference_extrapolation' and span.face_indices == ()
+        assert span.start.h == 3+slope*span.start.t
+        assert span.end.h == 3+slope*span.end.t
+        assert any(extension.source_span is s for f in r.fragments for s in f.spans)
+        if extension.side == 'left':
+            assert (span.start.t,span.end.t,extension.anchor.t) == (0,lo,lo)
+        else:
+            assert (span.start.t,span.end.t,extension.anchor.t) == (hi,10,hi)
+        assert any(n.code == f'reference:extrapolated_{extension.side}' for n in result.diagnostics)
+    assert m.fragments is before_m and r.fragments is before_r
+    assert result.measurement is m and result.reference is r
+    assert all(s.origin == 'tin' for s in result.measurement_spans)
+    assert any(edge.origin == 'reference_extrapolation'
+               for region in result.regions for edge in region.reference_spans)
+    if slope == 1:
+        assert result.intersection_points == ((7,10),)
+    assert_geometry(result)
+
+
+def test_left_and_right_use_their_own_final_slopes():
+    m = strip([(0,10),(10,10)])
+    r = strip([(2,2),(4,6),(6,6),(8,2)])
+    result = compare_profiles(m,r)
+    left,right = result.reference_extensions
+    assert (left.slope,right.slope) == (2,-2)
+    assert (left.span.start.h,right.span.end.h) == (-2,-2)
+    # Integral R = 0+8+12+8+0 =28 m². M is100 m², so cut is72 m².
+    assert result.cut_area == 72 and result.fill_area == 0
+    assert_geometry(result)
+
+
+@pytest.mark.parametrize('lo,hi', [(0,4),(8,10)])
+def test_profile_intersection_can_lie_on_a_reference_extension(lo,hi):
+    result = compare_profiles(strip([(0,10),(10,10)]),strip([(lo,3+lo),(hi,3+hi)]))
+    assert result.complete and result.intersection_points == ((7,10),)
+    assert (result.cut_area,result.fill_area) == (24.5,4.5)
+    assert any(edge.origin == 'reference_extrapolation' and (7,10) in (edge.start,edge.end)
+               for region in result.regions for edge in region.reference_spans)
+    assert_geometry(result)
+
+
+def test_reference_point_only_cannot_supply_a_slope():
+    m = strip([(0,10),(10,10)])
+    r = intersect_tin(Mesh('contact',[(0,5,0),(1,4,0),(1,6,0)],[[0,1,2]],unit='meter'),m.line)
+    assert r.status == 'point_contact'
+    result = compare_profiles(m,r)
+    assert not result.complete and not result.measurement_missing
+    assert result.reference_extensions == ()
+    assert any(n.code == 'reference:extrapolation_unavailable' and 'spadku' in n.message for n in result.diagnostics)
+    assert [(g.t_start,g.t_end) for g in result.uncompared_ranges] == [(0,10)]
+    with pytest.raises(ProfileComparisonError): result.to_section_areas(0)
+
+
+def test_reference_extension_does_not_fill_an_unresolved_interior_gap():
+    r = analytic('disconnected')
+    m = intersect_tin(Mesh('measurement',[(-4,-2,110),(4,-2,110),(4,2,110),(-4,2,110)],
+                           [[0,1,2],[0,2,3]],unit='meter'),r.line)
+    result = compare_profiles(m,r)
+    assert not result.complete and result.cut_area == 60
+    assert [(g.t_start,g.t_end) for g in result.uncompared_ranges] == [(-1,1)]
+    assert [(e.span.start.t,e.span.end.t) for e in result.reference_extensions] == [(-4,-3),(3,4)]
+    assert_geometry(result)
+
+
+def test_reference_extensions_preserve_disconnected_measurement_policy():
+    m = analytic('disconnected')
+    r = intersect_tin(Mesh('reference',[(-2,-2,0),(2,-2,0),(2,2,0),(-2,2,0)],
+                           [[0,1,2],[0,2,3]],unit='meter'),m.line)
+    result = compare_profiles(m,r)
+    assert result.complete and result.cut_area == 400 and result.fill_area == 0
+    assert result.measurement_ranges == ((-3,-1),(1,3))
+    assert any(g.action == 'excluded' and g.role == 'measurement' for g in result.gap_treatments)
+    assert all(s.origin == 'tin' for s in result.measurement_spans)
+    assert all(e.span.end.t <= -1 or e.span.start.t >= 1 for e in result.reference_extensions)
+    assert_geometry(result)
 
 
 @pytest.mark.parametrize('bounds', [(0,0),(2,1),(nan,5),(0,1,2)])

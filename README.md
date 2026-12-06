@@ -17,9 +17,16 @@ z zachowaniem źródłowej triangulacji i przerw.
 objętości metodą średnich pól, z odcinkiem przypisanym do końcowego przekroju
 i zachowaniem alertów braku pomiaru. [Porównanie profili pomiaru i odniesienia](docs/POROWNANIE_PROFILI.md)
 wyznacza zamknięte obszary i pola wykopu/nasypu, z oznaczeniem mostków przez
-potwierdzone dziury i zachowaniem rozłącznych części. Niepełne pokrycie odniesienia
-pozostaje jawne, bez ekstrapolacji. Bilans tabeli to nasyp minus wykop.
+potwierdzone dziury i zachowaniem rozłącznych części. Skraje odniesienia są
+ekstrapolowane do granic pomiaru po spadku skrajnych dostępnych odcinków,
+z osobnym pochodzeniem geometrii i diagnostyką. Bilans tabeli to nasyp minus wykop.
 Te API nie są jeszcze podłączone do GUI, eksportu DXF ani raportów robót ziemnych.
+
+[Proces obliczeń robót ziemnych](docs/PROCES_ROBOT_ZIEMNYCH.md) łączy już te
+etapy w jednym API `run_earthworks`: od osi i siatki pikiet do tabeli i bilansu.
+Zachowuje geometrię i diagnostykę wszystkich przekrojów; niepełne porównanie
+blokuje tabelę bez pomijania przekrojów, gdy brakuje podpory spadku lub
+pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
 
 ## Uruchomienie
 
