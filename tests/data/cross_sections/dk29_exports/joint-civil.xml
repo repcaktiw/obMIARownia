@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2">
+  <Units>
+    <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="millimeter" angularUnit="decimal degrees" directionUnit="decimal degrees" />
+  </Units>
+  <Alignments>
+    <Alignment name="DK29-shift-civil" staStart="6083.451284581927">
+      <CoordGeom>
+        <Line dir="274.709816704116" length="9.852054406339">
+          <Start>5769709.9405851271 5509567.933371443301</Start>
+          <End>5769700.121797824278 5509568.742316390388</End>
+        </Line>
+        <Line dir="271.11168437942" length="24.107125979192">
+          <Start>5769700.121797824278 5509568.742316390388</Start>
+          <End>5769676.019209375605 5509569.210026824847</End>
+        </Line>
+      </CoordGeom>
+    </Alignment>
+  </Alignments>
+</LandXML>

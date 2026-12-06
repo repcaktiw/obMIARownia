@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+  <Units>
+    <Metric linearUnit="meter" angularUnit="decimal degrees" directionUnit="decimal degrees" />
+  </Units>
+  <Alignments>
+    <Alignment name="02_dr_krajowa_DK29(klasaGP)" staStart="0" length="1">
+      <CoordGeom>
+        <Line length="1">
+          <Start>0 0</Start>
+          <End>0 1</End>
+        </Line>
+      </CoordGeom>
+    </Alignment>
+    <Alignment name="03_dr_krajowa_DK29(klasaGP)" staStart="0" length="32.707963267948966">
+      <CoordGeom>
+        <Line length="10" dir="0">
+          <Start>0 -10</Start>
+          <End>0 0</End>
+        </Line>
+        <Curve rot="ccw" radius="10" length="15.707963267948966" crvType="arc" dirStart="0" dirEnd="90">
+          <Start>0 0</Start>
+          <Center>10 0</Center>
+          <End>10 10</End>
+          <PI>0 10</PI>
+        </Curve>
+        <Spiral spiType="clothoid" rot="ccw" radiusStart="10" radiusEnd="INF" length="2" theta="5.729577951308233">
+          <Start>10 10</Start>
+          <PI>10.6673022421299065000985978462782568557964731747971073400787 10.00</PI>
+          <End>11.9946700519630005284984440922585186006283265737386656962583 9.86681898606361383307255491513264692620143192691772153864793</End>
+        </Spiral>
+        <Line length="5" dir="95.72957795130823">
+          <Start>11.9946700519630005284984440922585186006283265737386656962583 9.86681898606361383307255491513264692620143192691772153864793</Start>
+          <End>16.9696908783531293589762540312778700748212077008140858760551 9.36765190282947307153848392307953679125185498682781023868410</End>
+        </Line>
+      </CoordGeom>
+      <Profile>
+        <ProfAlign name="03_DK_29_Niweleta">
+          <PVI>0 100</PVI>
+          <ParaCurve length="4">15 102</ParaCurve>
+          <PVI>32 101</PVI>
+        </ProfAlign>
+        <ProfAlign name="03_DK_29_RowL">
+          <PVI>0 39</PVI>
+          <PVI>32 40</PVI>
+        </ProfAlign>
+        <ProfAlign name="03_DK_29_RowP">
+          <PVI>0 40</PVI>
+          <PVI>32 41</PVI>
+        </ProfAlign>
+      </Profile>
+    </Alignment>
+    <Alignment name="04_dr_powiatowa_DP1163F(klasaZ)" staStart="0" length="1">
+      <CoordGeom>
+        <Line length="1">
+          <Start>0 0</Start>
+          <End>0 1</End>
+        </Line>
+      </CoordGeom>
+    </Alignment>
+  </Alignments>
+</LandXML>

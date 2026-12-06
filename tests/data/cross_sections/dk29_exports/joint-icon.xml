@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2">
+  <Units>
+    <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="meter" widthUnit="meter" heightUnit="meter" velocityUnit="kilometersPerHour" flowUnit="literPerSecond" angularUnit="radians" directionUnit="radians" latLongAngularUnit="radians" elevationUnit="meter" />
+  </Units>
+  <Alignments>
+    <Alignment name="DK29-shift-icon" staStart="6083.451282">
+      <CoordGeom>
+        <Line length="9.852056" staStart="6083.451282">
+          <Start>5769709.940587 5509567.933371</Start>
+          <End>5769700.121798102 5509568.742315992</End>
+        </Line>
+        <Line length="24.107129" staStart="6093.303338">
+          <Start>5769700.121798 5509568.742316</Start>
+          <End>5769676.019206542 5509569.210027009</End>
+        </Line>
+      </CoordGeom>
+    </Alignment>
+  </Alignments>
+</LandXML>

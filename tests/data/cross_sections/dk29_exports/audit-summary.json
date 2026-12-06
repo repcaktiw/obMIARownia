@@ -1,0 +1,2568 @@
+{
+  "schema_version": 1,
+  "audited_commit": "a813553c25888161c9729f68f485558a0914d10c",
+  "python": "3.13.7",
+  "provenance": "Compact extraction of the available temporary audit, not a copy of the complete audit. API observations are regression snapshots, not independently surveyed coordinates.",
+  "audit_artifacts": {
+    "comparison.json": {
+      "sha256": "1b45a36875c5a38759be69452af951d24bd11a9e5382a0276bf1276b8f6f3997",
+      "bytes": 79123
+    },
+    "diagnostics.csv": {
+      "sha256": "e79e5b9628e655ed16e2e0eb0fad940a758e07ca5e87564217b835695736df44",
+      "bytes": 88916
+    },
+    "catalogue.csv": {
+      "sha256": "cb58c35daa30e456f44140049f82c678c260c462c01908a05b2e682d9cc51d20",
+      "bytes": 3804
+    },
+    "inventory.json": {
+      "sha256": "553c7ad4a9697588ead292e4fee1b81890741cf43c7a527ab3e5393c7179a7f6",
+      "bytes": 571483
+    }
+  },
+  "units": {
+    "station": "m",
+    "coordinates": "E,N in m",
+    "angles": "rad unless explicitly stated",
+    "normal": "unit vector, positive offset left"
+  },
+  "tolerances": {
+    "import_xy_length_station_m": 0.0001,
+    "joint_matching_m": 1e-06,
+    "merging_max_m": 1e-06,
+    "test_coordinates_m": 1e-08,
+    "test_unit_vectors": 2e-09,
+    "test_pair_xy_m": 2e-09,
+    "test_pair_angle_rad": 2e-09
+  },
+  "sources": {
+    "inroads": {
+      "file": "03_DK29_inroads.xml",
+      "sha256": "19fe5340ef4c79423f298d3b6f8c345c94ff6917e5d309e1320115c728ade982",
+      "alignment_name": "03_DK29",
+      "selected_index": 0,
+      "catalogue_names": [
+        "03_DK29"
+      ],
+      "version": "1.0",
+      "units": {
+        "areaUnit": "squareMeter",
+        "linearUnit": "meter",
+        "volumeUnit": "cubicMeter",
+        "temperatureUnit": "celsius",
+        "pressureUnit": "HPA"
+      },
+      "station_start": 0.0,
+      "length_m": 11383.211163,
+      "geometry_counts": {
+        "Line": 18,
+        "Spiral": 13,
+        "Curve": 16
+      },
+      "geometry_sequence": [
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Line",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line"
+      ],
+      "audit_notice_counts": {
+        "line_length_rounding": 18,
+        "spiral_closure_rounding": 13,
+        "spiral_tangent_rounding": 13,
+        "spiral_constant_rounding": 12,
+        "spiral_totalx_rounding": 13,
+        "spiral_totaly_rounding": 13,
+        "spiral_tangent_source": 13,
+        "arc_radius_rounding": 32,
+        "arc_length_rounding": 16,
+        "arc_closure_rounding": 16,
+        "arc_chord_rounding": 16,
+        "station_rounding": 18
+      },
+      "profiles": [
+        {
+          "name": "L_row_DK29",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 126,
+            "Feature": 1
+          }
+        },
+        {
+          "name": "niweleta_DK29",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 13,
+            "ParaCurve": 30,
+            "Feature": 1
+          }
+        },
+        {
+          "name": "P_row_DK29",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 113,
+            "Feature": 1
+          }
+        }
+      ],
+      "audit_notice_max_abs_delta_m": {
+        "line_length_rounding": 6.756883408343128e-07,
+        "spiral_closure_rounding": 4.398137899835261e-06,
+        "spiral_tangent_rounding": 3.022688905501684e-06,
+        "spiral_constant_rounding": 4.8296669774572365e-08,
+        "spiral_totalx_rounding": 1.0603914901707867e-07,
+        "spiral_totaly_rounding": 3.6092108190999284e-06,
+        "spiral_tangent_source": null,
+        "arc_radius_rounding": 7.285366336873267e-07,
+        "arc_length_rounding": 7.596881346216833e-07,
+        "arc_closure_rounding": 1.0209351598121521e-06,
+        "arc_chord_rounding": 7.58298341452246e-07,
+        "station_rounding": 1.00000761449337e-07
+      }
+    },
+    "civil": {
+      "file": "03_DK29_civil.xml",
+      "sha256": "45bffc601bf3c9b87cd98649869f89b86c60ab759085b090f6491e2156efa187",
+      "alignment_name": "03_dr_krajowa_DK29(klasaGP)",
+      "selected_index": 3,
+      "catalogue_names": [
+        "01_dr_gminna_002515F(klasaD)",
+        "02_dr_krajowa_DK29(klasaGP)",
+        "02_pomocnicza_row_L",
+        "03_dr_krajowa_DK29(klasaGP)",
+        "04_dr_powiatowa_DP1163F(klasaZ)",
+        "05_dr_gminna_002503F(klasaD)",
+        "06_droga_wewnętrzna_W1(klasaD)",
+        "07_droga_wewnętrzna_W2(klasaD)",
+        "08_dr_powiatowa_DP1157F(klasaZ)",
+        "09_dr_gminna_DG002508F(klasaD)",
+        "10_dr_wojewódzka_DW276(klasaG)",
+        "11_dr_gminna_002504F(klasaD)",
+        "13_dr_powiatowa_DP1151F(klasaZ)",
+        "14_DK29_CPR_1_oś",
+        "14_DK29_CPR_2_oś",
+        "14_dr_krajowa_DK29(klasaG)",
+        "14_zjazd",
+        "15_dr_krajowa_DK32(klasaGP)",
+        "16_dr_powiatowa_DP1150F(klasaZ)",
+        "JD13_dodatkowa_jezdnia(klasaD)",
+        "JD15_dodatkowa_jezdnia(klasaD)",
+        "Linia trasowania - (2)",
+        "Linia trasowania - (3)",
+        "Linia trasowania - (5)",
+        "Rondo_01",
+        "Rondo_02",
+        "Rondo_03",
+        "Rondo_04",
+        "Rów_1",
+        "Rów_2",
+        "Rów_3",
+        "Rów_4",
+        "Rów_5",
+        "Zjazd_LP",
+        "Zjazd_PH81",
+        "Zjazd_techniczny_1",
+        "Zjazd_techniczny_2",
+        "Zjazd_techniczny_3",
+        "Zjazd_techniczny_3a",
+        "Zjazd_techniczny_4",
+        "Zjazd_techniczny_5"
+      ],
+      "version": "1.2",
+      "units": {
+        "areaUnit": "squareMeter",
+        "linearUnit": "meter",
+        "volumeUnit": "cubicMeter",
+        "temperatureUnit": "celsius",
+        "pressureUnit": "milliBars",
+        "diameterUnit": "millimeter",
+        "angularUnit": "decimal degrees",
+        "directionUnit": "decimal degrees"
+      },
+      "station_start": 0.0,
+      "length_m": 11383.211158367169,
+      "geometry_counts": {
+        "Line": 18,
+        "Spiral": 13,
+        "Curve": 16
+      },
+      "geometry_sequence": [
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Line",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line"
+      ],
+      "audit_notice_counts": {
+        "station_derived": 47,
+        "line_length_rounding": 17,
+        "spiral_closure_rounding": 9,
+        "spiral_tangent_rounding": 13,
+        "spiral_totaly_rounding": 13,
+        "spiral_tangent_source": 13,
+        "arc_radius_rounding": 32,
+        "arc_length_rounding": 16,
+        "arc_chord_rounding": 16,
+        "endpoint_rounding": 5,
+        "arc_closure_rounding": 4,
+        "spiral_totalx_rounding": 11,
+        "alignment_length_rounding": 1
+      },
+      "profiles": [
+        {
+          "name": "03_DK_29_Niweleta",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 10,
+            "ParaCurve": 30
+          }
+        },
+        {
+          "name": "03_DK_29_RowL",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 127,
+            "ParaCurve": 15
+          }
+        },
+        {
+          "name": "03_DK_29_RowP",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 145,
+            "ParaCurve": 19
+          }
+        }
+      ],
+      "audit_notice_max_abs_delta_m": {
+        "station_derived": null,
+        "line_length_rounding": 4.440892098500626e-13,
+        "spiral_closure_rounding": 9.313225746154785e-10,
+        "spiral_tangent_rounding": 2.0281185447552015e-09,
+        "spiral_totaly_rounding": 1.2443379659998755e-12,
+        "spiral_tangent_source": null,
+        "arc_radius_rounding": 4.602043190971017e-10,
+        "arc_length_rounding": 8.148504093696829e-10,
+        "arc_chord_rounding": 8.241727300628554e-10,
+        "endpoint_rounding": 1.3170890159654386e-09,
+        "arc_closure_rounding": 9.313225746154785e-10,
+        "spiral_totalx_rounding": 3.126388037344441e-13,
+        "alignment_length_rounding": 1.8189894035458565e-12
+      }
+    },
+    "icon": {
+      "file": "03_DK29_icon.xml",
+      "sha256": "d28402e18b70c8954a47f0cc6b5124dae05d737ace54e1f4ae47a597d6d7bf1d",
+      "alignment_name": "03_DK29",
+      "selected_index": 0,
+      "catalogue_names": [
+        "03_DK29"
+      ],
+      "version": "1.2",
+      "units": {
+        "areaUnit": "squareMeter",
+        "linearUnit": "meter",
+        "volumeUnit": "cubicMeter",
+        "temperatureUnit": "celsius",
+        "pressureUnit": "milliBars",
+        "diameterUnit": "meter",
+        "widthUnit": "meter",
+        "heightUnit": "meter",
+        "velocityUnit": "kilometersPerHour",
+        "flowUnit": "literPerSecond",
+        "angularUnit": "radians",
+        "directionUnit": "radians",
+        "latLongAngularUnit": "radians",
+        "elevationUnit": "meter"
+      },
+      "station_start": 0.0,
+      "length_m": 11383.211161,
+      "geometry_counts": {
+        "Line": 18,
+        "Spiral": 13,
+        "Curve": 16
+      },
+      "geometry_sequence": [
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Line",
+        "Line",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Curve",
+        "Line",
+        "Spiral",
+        "Curve",
+        "Spiral",
+        "Line",
+        "Curve",
+        "Line"
+      ],
+      "audit_notice_counts": {
+        "line_length_rounding": 18,
+        "spiral_closure_rounding": 13,
+        "spiral_tangent_rounding": 13,
+        "spiral_tangent_source": 13,
+        "endpoint_rounding": 46,
+        "length_derived": 16,
+        "arc_radius_rounding": 32,
+        "station_rounding": 23,
+        "arc_closure_rounding": 1
+      },
+      "profiles": [
+        {
+          "name": "03_DK29",
+          "kind": "ProfAlign",
+          "element_counts": {
+            "PVI": 124
+          }
+        }
+      ],
+      "audit_notice_max_abs_delta_m": {
+        "line_length_rounding": 1.1040128811146133e-09,
+        "spiral_closure_rounding": 8.246281601927673e-08,
+        "spiral_tangent_rounding": 1.204754349107985e-07,
+        "spiral_tangent_source": null,
+        "endpoint_rounding": 4.398828281810591e-06,
+        "length_derived": null,
+        "arc_radius_rounding": 1.0476242096046917e-09,
+        "station_rounding": 1.0000021575251594e-06,
+        "arc_closure_rounding": 9.313225746154785e-10
+      }
+    }
+  },
+  "comparison": {
+    "range_m": [
+      0.0,
+      11383.211158367169
+    ],
+    "stations": 13767,
+    "method": "Union: 1m grid; endpoints/quarter/mid/three-quarter of every element in all exports; both joint stations and gap midpoints; boundary +/- 1e-7,1e-6,1e-5,.001,.01m. No station rounding. Signed angle from atan2(cross,dot), absolute maxima. Normals are a fixed 90-degree rotation of tangents.",
+    "tag_counts": {
+      "boundary": 179,
+      "regular_1m": 11384,
+      "common_endpoint": 2,
+      "boundary_near": 1772,
+      "gap_midpoint": 137,
+      "element_interior": 420
+    },
+    "failures": 0,
+    "pairs": {
+      "inroads/civil": {
+        "all": {
+          "samples": 13767,
+          "max_xy_m": 5.81036054842555e-06,
+          "xy_station_m": 11020.153709100001,
+          "max_angle_rad": 0.031399634304132354,
+          "angle_station_m": 6093.303339988266,
+          "angle_indices_a": [
+            20,
+            21
+          ],
+          "angle_indices_b": [
+            21
+          ]
+        },
+        "away_over_1cm": {
+          "samples": 11883,
+          "max_xy_m": 5.153672548032135e-06,
+          "xy_station_m": 10738.0,
+          "max_angle_rad": 3.119541804874665e-07,
+          "angle_station_m": 5967.7158612254525,
+          "angle_indices_a": [
+            17
+          ],
+          "angle_indices_b": [
+            17
+          ]
+        },
+        "LineSegment": {
+          "samples": 4068,
+          "max_xy_m": 4.908030205713494e-06,
+          "xy_station_m": 11380.0,
+          "max_angle_rad": 3.119541804874665e-07,
+          "angle_station_m": 5967.7158612254525,
+          "angle_indices_a": [
+            17
+          ],
+          "angle_indices_b": [
+            17
+          ]
+        },
+        "ClothoidSegment": {
+          "samples": 1616,
+          "max_xy_m": 5.153672548032135e-06,
+          "xy_station_m": 10738.0,
+          "max_angle_rad": 5.78074409451901e-08,
+          "angle_station_m": 6214.44496789184,
+          "angle_indices_a": [
+            23
+          ],
+          "angle_indices_b": [
+            23
+          ]
+        },
+        "ArcSegment": {
+          "samples": 6199,
+          "max_xy_m": 5.108425298881134e-06,
+          "xy_station_m": 10664.843142549158,
+          "max_angle_rad": 9.440131343296798e-09,
+          "angle_station_m": 6184.44496789184,
+          "angle_indices_a": [
+            22
+          ],
+          "angle_indices_b": [
+            22
+          ]
+        }
+      },
+      "inroads/icon": {
+        "all": {
+          "samples": 13767,
+          "max_xy_m": 4.100201551673776e-06,
+          "xy_station_m": 11020.153709100001,
+          "max_angle_rad": 0.031399612904406536,
+          "angle_station_m": 6093.3033379,
+          "angle_indices_a": [
+            20
+          ],
+          "angle_indices_b": [
+            20,
+            21
+          ]
+        },
+        "away_over_1cm": {
+          "samples": 11883,
+          "max_xy_m": 3.2199734230154494e-06,
+          "xy_station_m": 11030.0,
+          "max_angle_rad": 1.663439302967973e-08,
+          "angle_station_m": 5921.0,
+          "angle_indices_a": [
+            15
+          ],
+          "angle_indices_b": [
+            15
+          ]
+        },
+        "LineSegment": {
+          "samples": 4068,
+          "max_xy_m": 2.8005006094356148e-06,
+          "xy_station_m": 10816.0,
+          "max_angle_rad": 2.1840612651757851e-10,
+          "angle_station_m": 5883.5734743,
+          "angle_indices_a": [
+            13
+          ],
+          "angle_indices_b": [
+            13
+          ]
+        },
+        "ClothoidSegment": {
+          "samples": 1616,
+          "max_xy_m": 2.801289656366517e-06,
+          "xy_station_m": 10702.353143,
+          "max_angle_rad": 5.547071635358947e-09,
+          "angle_station_m": 5999.084801,
+          "angle_indices_a": [
+            18
+          ],
+          "angle_indices_b": [
+            18
+          ]
+        },
+        "ArcSegment": {
+          "samples": 6199,
+          "max_xy_m": 3.2199734230154494e-06,
+          "xy_station_m": 11030.0,
+          "max_angle_rad": 1.663439302967973e-08,
+          "angle_station_m": 5921.0,
+          "angle_indices_a": [
+            15
+          ],
+          "angle_indices_b": [
+            15
+          ]
+        }
+      },
+      "civil/icon": {
+        "all": {
+          "samples": 13767,
+          "max_xy_m": 4.312685452944957e-06,
+          "xy_station_m": 6667.847643,
+          "max_angle_rad": 0.03139962167644261,
+          "angle_station_m": 6093.3033379,
+          "angle_indices_a": [
+            20
+          ],
+          "angle_indices_b": [
+            20,
+            21
+          ]
+        },
+        "away_over_1cm": {
+          "samples": 11883,
+          "max_xy_m": 4.091222158993953e-06,
+          "xy_station_m": 6667.8576437,
+          "max_angle_rad": 3.121622250690287e-07,
+          "angle_station_m": 5967.7158612254525,
+          "angle_indices_a": [
+            17
+          ],
+          "angle_indices_b": [
+            17
+          ]
+        },
+        "LineSegment": {
+          "samples": 4068,
+          "max_xy_m": 2.527496910171783e-06,
+          "xy_station_m": 11383.0,
+          "max_angle_rad": 3.121622250690287e-07,
+          "angle_station_m": 5967.7158612254525,
+          "angle_indices_a": [
+            17
+          ],
+          "angle_indices_b": [
+            17
+          ]
+        },
+        "ClothoidSegment": {
+          "samples": 1616,
+          "max_xy_m": 3.911429858943751e-06,
+          "xy_station_m": 7105.624809999999,
+          "max_angle_rad": 5.7683008591880065e-08,
+          "angle_station_m": 6214.44496789184,
+          "angle_indices_a": [
+            23
+          ],
+          "angle_indices_b": [
+            23
+          ]
+        },
+        "ArcSegment": {
+          "samples": 6199,
+          "max_xy_m": 4.091222158993953e-06,
+          "xy_station_m": 6667.8576437,
+          "max_angle_rad": 1.6978510097853672e-08,
+          "angle_station_m": 5916.600975929808,
+          "angle_indices_a": [
+            15
+          ],
+          "angle_indices_b": [
+            15
+          ]
+        }
+      }
+    },
+    "controls": [
+      {
+        "station_m": 0.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5504073.17627,
+              5770901.407604
+            ],
+            "tangent_en": [
+              0.9387021566626195,
+              0.3447292576456875
+            ],
+            "normal_en": [
+              -0.3447292576456875,
+              0.9387021566626195
+            ],
+            "segment_indices": [
+              0
+            ],
+            "geometry_station": 0.0
+          },
+          "civil": {
+            "center_en": [
+              5504073.176270371,
+              5770901.407603598
+            ],
+            "tangent_en": [
+              0.9387021566453032,
+              0.3447292576928405
+            ],
+            "normal_en": [
+              -0.3447292576928405,
+              0.9387021566453032
+            ],
+            "segment_indices": [
+              0
+            ],
+            "geometry_station": 0.0
+          },
+          "icon": {
+            "center_en": [
+              5504073.17627,
+              5770901.407604
+            ],
+            "tangent_en": [
+              0.9387021566631149,
+              0.3447292576443389
+            ],
+            "normal_en": [
+              -0.3447292576443389,
+              0.9387021566631149
+            ],
+            "segment_indices": [
+              0
+            ],
+            "geometry_station": 0.0
+          }
+        }
+      },
+      {
+        "station_m": 196.4968687,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5504257.909699646,
+              5770968.361452001
+            ],
+            "tangent_en": [
+              0.9470261625930999,
+              0.3211564219569456
+            ],
+            "normal_en": [
+              -0.3211564219569456,
+              0.9470261625930999
+            ],
+            "segment_indices": [
+              1
+            ],
+            "geometry_station": 196.4968687
+          },
+          "civil": {
+            "center_en": [
+              5504257.909699632,
+              5770968.361451913
+            ],
+            "tangent_en": [
+              0.9470261612354239,
+              0.3211564259604602
+            ],
+            "normal_en": [
+              -0.3211564259604602,
+              0.9470261612354239
+            ],
+            "segment_indices": [
+              1
+            ],
+            "geometry_station": 196.4968687
+          },
+          "icon": {
+            "center_en": [
+              5504257.909699347,
+              5770968.3614519425
+            ],
+            "tangent_en": [
+              0.9470261624128294,
+              0.32115642248852694
+            ],
+            "normal_en": [
+              -0.32115642248852694,
+              0.9470261624128294
+            ],
+            "segment_indices": [
+              1
+            ],
+            "geometry_station": 196.4968687
+          }
+        }
+      },
+      {
+        "station_m": 356.90134085,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5504412.52389948,
+              5771010.579343431
+            ],
+            "tangent_en": [
+              0.9817111094309832,
+              0.1903767255201859
+            ],
+            "normal_en": [
+              -0.1903767255201859,
+              0.9817111094309832
+            ],
+            "segment_indices": [
+              2
+            ],
+            "geometry_station": 356.90134085
+          },
+          "civil": {
+            "center_en": [
+              5504412.523899504,
+              5771010.579343388
+            ],
+            "tangent_en": [
+              0.981711109487701,
+              0.19037672522771024
+            ],
+            "normal_en": [
+              -0.19037672522771024,
+              0.981711109487701
+            ],
+            "segment_indices": [
+              2
+            ],
+            "geometry_station": 356.90134085
+          },
+          "icon": {
+            "center_en": [
+              5504412.523899222,
+              5771010.579343263
+            ],
+            "tangent_en": [
+              0.981711108592213,
+              0.19037672984545204
+            ],
+            "normal_en": [
+              -0.19037672984545204,
+              0.981711108592213
+            ],
+            "segment_indices": [
+              2
+            ],
+            "geometry_station": 356.90134085
+          }
+        }
+      },
+      {
+        "station_m": 5883.5734743,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509483.535317136,
+              5769888.6570705185
+            ],
+            "tangent_en": [
+              0.49261357838671027,
+              -0.8702481613821661
+            ],
+            "normal_en": [
+              0.8702481613821661,
+              0.49261357838671027
+            ],
+            "segment_indices": [
+              13
+            ],
+            "geometry_station": 5883.5734743
+          },
+          "civil": {
+            "center_en": [
+              5509483.53531718,
+              5769888.65706982
+            ],
+            "tangent_en": [
+              0.492613704615579,
+              -0.8702480899289093
+            ],
+            "normal_en": [
+              0.8702480899289093,
+              0.492613704615579
+            ],
+            "segment_indices": [
+              13
+            ],
+            "geometry_station": 5883.5734743
+          },
+          "icon": {
+            "center_en": [
+              5509483.535317777,
+              5769888.657069387
+            ],
+            "tangent_en": [
+              0.4926135781966427,
+              -0.8702481614897558
+            ],
+            "normal_en": [
+              0.8702481614897558,
+              0.4926135781966427
+            ],
+            "segment_indices": [
+              13
+            ],
+            "geometry_station": 5883.5734743
+          }
+        }
+      },
+      {
+        "station_m": 5916.600975929808,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509499.9679273665,
+              5769860.008324764
+            ],
+            "tangent_en": [
+              0.5088540715453305,
+              -0.8608527945425627
+            ],
+            "normal_en": [
+              0.8608527945425627,
+              0.5088540715453305
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5916.600975929808
+          },
+          "civil": {
+            "center_en": [
+              5509499.967927337,
+              5769860.008324108
+            ],
+            "tangent_en": [
+              0.5088540712490959,
+              -0.8608527947176684
+            ],
+            "normal_en": [
+              0.8608527947176684,
+              0.5088540712490959
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5916.600975929808
+          },
+          "icon": {
+            "center_en": [
+              5509499.967927469,
+              5769860.008323779
+            ],
+            "tangent_en": [
+              0.5088540858650936,
+              -0.8608527860780842
+            ],
+            "normal_en": [
+              0.8608527860780842,
+              0.5088540858650936
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5916.600975929808
+          }
+        }
+      },
+      {
+        "station_m": 5921.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509502.216789067,
+              5769856.227586072
+            ],
+            "tangent_en": [
+              0.5135799949109611,
+              -0.8580417174166167
+            ],
+            "normal_en": [
+              0.8580417174166167,
+              0.5135799949109611
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5921.0
+          },
+          "civil": {
+            "center_en": [
+              5509502.216789036,
+              5769856.227585415
+            ],
+            "tangent_en": [
+              0.5135799946157095,
+              -0.8580417175933394
+            ],
+            "normal_en": [
+              0.8580417175933394,
+              0.5135799946157095
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5921.0
+          },
+          "icon": {
+            "center_en": [
+              5509502.216789233,
+              5769856.227585124
+            ],
+            "tangent_en": [
+              0.5135800091839642,
+              -0.8580417088735252
+            ],
+            "normal_en": [
+              0.8580417088735252,
+              0.5135800091839642
+            ],
+            "segment_indices": [
+              15
+            ],
+            "geometry_station": 5921.0
+          }
+        }
+      },
+      {
+        "station_m": 5967.7158612254525,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509527.208799757,
+              5769816.763234791
+            ],
+            "tangent_en": [
+              0.5471742509127119,
+              -0.8370187209006216
+            ],
+            "normal_en": [
+              0.8370187209006216,
+              0.5471742509127119
+            ],
+            "segment_indices": [
+              17
+            ],
+            "geometry_station": 5967.7158612254525
+          },
+          "civil": {
+            "center_en": [
+              5509527.208800442,
+              5769816.763234423
+            ],
+            "tangent_en": [
+              0.5471739898011961,
+              -0.8370188915938759
+            ],
+            "normal_en": [
+              0.8370188915938759,
+              0.5471739898011961
+            ],
+            "segment_indices": [
+              17
+            ],
+            "geometry_station": 5967.7158612254525
+          },
+          "icon": {
+            "center_en": [
+              5509527.208800414,
+              5769816.763233787
+            ],
+            "tangent_en": [
+              0.5471742510868491,
+              -0.837018720786785
+            ],
+            "normal_en": [
+              0.837018720786785,
+              0.5471742510868491
+            ],
+            "segment_indices": [
+              17
+            ],
+            "geometry_station": 5967.7158612254525
+          }
+        }
+      },
+      {
+        "station_m": 5999.084801,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509543.736967371,
+              5769790.111130975
+            ],
+            "tangent_en": [
+              0.4829619753496063,
+              -0.8756413251819529
+            ],
+            "normal_en": [
+              0.8756413251819529,
+              0.4829619753496063
+            ],
+            "segment_indices": [
+              18
+            ],
+            "geometry_station": 5999.084801
+          },
+          "civil": {
+            "center_en": [
+              5509543.736967689,
+              5769790.111131019
+            ],
+            "tangent_en": [
+              0.4829619872945861,
+              -0.8756413185936717
+            ],
+            "normal_en": [
+              0.8756413185936717,
+              0.4829619872945861
+            ],
+            "segment_indices": [
+              18
+            ],
+            "geometry_station": 5999.084801
+          },
+          "icon": {
+            "center_en": [
+              5509543.736967901,
+              5769790.111130012
+            ],
+            "tangent_en": [
+              0.482961970492361,
+              -0.8756413278609774
+            ],
+            "normal_en": [
+              0.8756413278609774,
+              0.482961970492361
+            ],
+            "segment_indices": [
+              18
+            ],
+            "geometry_station": 5999.084801
+          }
+        }
+      },
+      {
+        "station_m": 6093.3033379,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509568.742315836,
+              5769700.121799995
+            ],
+            "tangent_en": [
+              0.08210925636332166,
+              -0.996623334073341
+            ],
+            "normal_en": [
+              0.996623334073341,
+              0.08210925636332166
+            ],
+            "segment_indices": [
+              20
+            ],
+            "geometry_station": 6093.3033379
+          },
+          "civil": {
+            "center_en": [
+              5509568.742316301,
+              5769700.121798909
+            ],
+            "tangent_en": [
+              0.08210926510573749,
+              -0.9966233333530757
+            ],
+            "normal_en": [
+              0.9966233333530757,
+              0.08210926510573749
+            ],
+            "segment_indices": [
+              20
+            ],
+            "geometry_station": 6093.3033379
+          },
+          "icon": {
+            "center_en": [
+              5509568.742315992,
+              5769700.121798102
+            ],
+            "tangent_en": [
+              0.05078033755483065,
+              -0.9987098464107669
+            ],
+            "normal_en": [
+              0.9987098464107669,
+              0.05078033755483065
+            ],
+            "segment_indices": [
+              20,
+              21
+            ],
+            "geometry_station": 6093.303338
+          }
+        }
+      },
+      {
+        "station_m": 6093.303339988266,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509568.742316,
+              5769700.121798
+            ],
+            "tangent_en": [
+              0.05078033754702836,
+              -0.9987098464111636
+            ],
+            "normal_en": [
+              0.9987098464111636,
+              0.05078033754702836
+            ],
+            "segment_indices": [
+              20,
+              21
+            ],
+            "geometry_station": 6093.3033399
+          },
+          "civil": {
+            "center_en": [
+              5509568.74231641,
+              5769700.121796824
+            ],
+            "tangent_en": [
+              0.019401335309022494,
+              -0.9998117763800479
+            ],
+            "normal_en": [
+              0.9998117763800479,
+              0.019401335309022494
+            ],
+            "segment_indices": [
+              21
+            ],
+            "geometry_station": 6093.303339988266
+          },
+          "icon": {
+            "center_en": [
+              5509568.742316038,
+              5769700.121796013
+            ],
+            "tangent_en": [
+              0.01940135671439327,
+              -0.9998117759646766
+            ],
+            "normal_en": [
+              0.9998117759646766,
+              0.01940135671439327
+            ],
+            "segment_indices": [
+              21
+            ],
+            "geometry_station": 6093.303339988266
+          }
+        }
+      },
+      {
+        "station_m": 6184.44496789184,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509581.613560009,
+              5769610.461097332
+            ],
+            "tangent_en": [
+              0.3471918883405405,
+              -0.9377941099572601
+            ],
+            "normal_en": [
+              0.9377941099572601,
+              0.3471918883405405
+            ],
+            "segment_indices": [
+              22
+            ],
+            "geometry_station": 6184.44496789184
+          },
+          "civil": {
+            "center_en": [
+              5509581.613560764,
+              5769610.461096997
+            ],
+            "tangent_en": [
+              0.34719189719344,
+              -0.9377941066797231
+            ],
+            "normal_en": [
+              0.9377941066797231,
+              0.34719189719344
+            ],
+            "segment_indices": [
+              22
+            ],
+            "geometry_station": 6184.44496789184
+          },
+          "icon": {
+            "center_en": [
+              5509581.613560229,
+              5769610.461096527
+            ],
+            "tangent_en": [
+              0.34719188756063374,
+              -0.9377941102459987
+            ],
+            "normal_en": [
+              0.9377941102459987,
+              0.34719188756063374
+            ],
+            "segment_indices": [
+              22
+            ],
+            "geometry_station": 6184.44496789184
+          }
+        }
+      },
+      {
+        "station_m": 6214.44496789184,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509593.420172592,
+              5769582.8902173815
+            ],
+            "tangent_en": [
+              0.41653001710160575,
+              -0.9091219636843763
+            ],
+            "normal_en": [
+              0.9091219636843763,
+              0.41653001710160575
+            ],
+            "segment_indices": [
+              23
+            ],
+            "geometry_station": 6214.44496789184
+          },
+          "civil": {
+            "center_en": [
+              5509593.420172086,
+              5769582.890216288
+            ],
+            "tangent_en": [
+              0.4165299645475908,
+              -0.909121987762909
+            ],
+            "normal_en": [
+              0.909121987762909,
+              0.4165299645475908
+            ],
+            "segment_indices": [
+              23
+            ],
+            "geometry_station": 6214.44496789184
+          },
+          "icon": {
+            "center_en": [
+              5509593.42017288,
+              5769582.890216743
+            ],
+            "tangent_en": [
+              0.41653001698848147,
+              -0.9091219637362058
+            ],
+            "normal_en": [
+              0.9091219637362058,
+              0.41653001698848147
+            ],
+            "segment_indices": [
+              23
+            ],
+            "geometry_station": 6214.44496789184
+          }
+        }
+      },
+      {
+        "station_m": 6667.847643,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509738.090127,
+              5769153.566545
+            ],
+            "tangent_en": [
+              0.2506171769047546,
+              -0.9680862723126958
+            ],
+            "normal_en": [
+              0.9680862723126958,
+              0.2506171769047546
+            ],
+            "segment_indices": [
+              29,
+              30
+            ],
+            "geometry_station": 6667.8476437
+          },
+          "civil": {
+            "center_en": [
+              5509738.090122967,
+              5769153.566544536
+            ],
+            "tangent_en": [
+              0.250617177736159,
+              -0.9680862720974627
+            ],
+            "normal_en": [
+              0.9680862720974627,
+              0.250617177736159
+            ],
+            "segment_indices": [
+              29,
+              30
+            ],
+            "geometry_station": 6667.847642196935
+          },
+          "icon": {
+            "center_en": [
+              5509738.09012725,
+              5769153.566544032
+            ],
+            "tangent_en": [
+              0.25061717466227496,
+              -0.9680862728932266
+            ],
+            "normal_en": [
+              0.9680862728932266,
+              0.25061717466227496
+            ],
+            "segment_indices": [
+              30
+            ],
+            "geometry_station": 6667.847643
+          }
+        }
+      },
+      {
+        "station_m": 6667.8576437,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509738.0926324865,
+              5769153.55686396
+            ],
+            "tangent_en": [
+              0.250610723306917,
+              -0.9680879429905033
+            ],
+            "normal_en": [
+              0.9680879429905033,
+              0.250610723306917
+            ],
+            "segment_indices": [
+              30
+            ],
+            "geometry_station": 6667.8576437
+          },
+          "civil": {
+            "center_en": [
+              5509738.092629483,
+              5769153.556862209
+            ],
+            "tangent_en": [
+              0.2506107228502819,
+              -0.9680879431087133
+            ],
+            "normal_en": [
+              0.9680879431087133,
+              0.2506107228502819
+            ],
+            "segment_indices": [
+              30
+            ],
+            "geometry_station": 6667.8576437
+          },
+          "icon": {
+            "center_en": [
+              5509738.092633565,
+              5769153.556862484
+            ],
+            "tangent_en": [
+              0.2506107202964453,
+              -0.9680879437698297
+            ],
+            "normal_en": [
+              0.9680879437698297,
+              0.2506107202964453
+            ],
+            "segment_indices": [
+              30
+            ],
+            "geometry_station": 6667.8576437
+          }
+        }
+      },
+      {
+        "station_m": 7105.624809999999,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509789.289496877,
+              5768719.92023631
+            ],
+            "tangent_en": [
+              0.028122575215893786,
+              -0.9996044821644341
+            ],
+            "normal_en": [
+              0.9996044821644341,
+              0.028122575215893786
+            ],
+            "segment_indices": [
+              31
+            ],
+            "geometry_station": 7105.624809999999
+          },
+          "civil": {
+            "center_en": [
+              5509789.289492983,
+              5768719.920234159
+            ],
+            "tangent_en": [
+              0.028122572628110562,
+              -0.999604482237238
+            ],
+            "normal_en": [
+              0.999604482237238,
+              0.028122572628110562
+            ],
+            "segment_indices": [
+              31
+            ],
+            "geometry_station": 7105.624809999999
+          },
+          "icon": {
+            "center_en": [
+              5509789.289496869,
+              5768719.920234608
+            ],
+            "tangent_en": [
+              0.028122574938185152,
+              -0.9996044821722471
+            ],
+            "normal_en": [
+              0.9996044821722471,
+              0.028122574938185152
+            ],
+            "segment_indices": [
+              31
+            ],
+            "geometry_station": 7105.624809999999
+          }
+        }
+      },
+      {
+        "station_m": 10664.843142549158,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509345.38179145,
+              5765330.27477264
+            ],
+            "tangent_en": [
+              -0.8183793936326068,
+              -0.5746783170413922
+            ],
+            "normal_en": [
+              0.5746783170413922,
+              -0.8183793936326068
+            ],
+            "segment_indices": [
+              42
+            ],
+            "geometry_station": 10664.843142549158
+          },
+          "civil": {
+            "center_en": [
+              5509345.38178642,
+              5765330.274771749
+            ],
+            "tangent_en": [
+              -0.8183793951707585,
+              -0.5746783148509638
+            ],
+            "normal_en": [
+              0.5746783148509638,
+              -0.8183793951707585
+            ],
+            "segment_indices": [
+              42
+            ],
+            "geometry_station": 10664.843142549158
+          },
+          "icon": {
+            "center_en": [
+              5509345.381789455,
+              5765330.274771196
+            ],
+            "tangent_en": [
+              -0.8183793948219977,
+              -0.5746783153476219
+            ],
+            "normal_en": [
+              0.5746783153476219,
+              -0.8183793948219977
+            ],
+            "segment_indices": [
+              42
+            ],
+            "geometry_station": 10664.843142549158
+          }
+        }
+      },
+      {
+        "station_m": 10702.353143,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509314.379664086,
+              5765309.161260481
+            ],
+            "tangent_en": [
+              -0.8337899736028138,
+              -0.5520817692329815
+            ],
+            "normal_en": [
+              0.5520817692329815,
+              -0.8337899736028138
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10702.353143
+          },
+          "civil": {
+            "center_en": [
+              5509314.379659005,
+              5765309.161259645
+            ],
+            "tangent_en": [
+              -0.8337899739605178,
+              -0.5520817686927535
+            ],
+            "normal_en": [
+              0.5520817686927535,
+              -0.8337899739605178
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10702.353143
+          },
+          "icon": {
+            "center_en": [
+              5509314.379661755,
+              5765309.161258928
+            ],
+            "tangent_en": [
+              -0.8337899744431249,
+              -0.552081767963889
+            ],
+            "normal_en": [
+              0.552081767963889,
+              -0.8337899744431249
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10702.353143
+          }
+        }
+      },
+      {
+        "station_m": 10738.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509284.463516654,
+              5765289.7786594285
+            ],
+            "tangent_en": [
+              -0.84399410839195,
+              -0.5363524447596723
+            ],
+            "normal_en": [
+              0.5363524447596723,
+              -0.84399410839195
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10738.0
+          },
+          "civil": {
+            "center_en": [
+              5509284.463511568,
+              5765289.778658601
+            ],
+            "tangent_en": [
+              -0.8439941083941641,
+              -0.5363524447561883
+            ],
+            "normal_en": [
+              0.5363524447561883,
+              -0.8439941083941641
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10738.0
+          },
+          "icon": {
+            "center_en": [
+              5509284.4635143,
+              5765289.778657912
+            ],
+            "tangent_en": [
+              -0.8439941089109088,
+              -0.5363524439430487
+            ],
+            "normal_en": [
+              0.5363524439430487,
+              -0.8439941089109088
+            ],
+            "segment_indices": [
+              43
+            ],
+            "geometry_station": 10738.0
+          }
+        }
+      },
+      {
+        "station_m": 10816.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509218.17582349,
+              5765248.671534673
+            ],
+            "tangent_en": [
+              -0.8526798869072167,
+              -0.522433737869116
+            ],
+            "normal_en": [
+              0.522433737869116,
+              -0.8526798869072167
+            ],
+            "segment_indices": [
+              44
+            ],
+            "geometry_station": 10816.0
+          },
+          "civil": {
+            "center_en": [
+              5509218.175819857,
+              5765248.671531953
+            ],
+            "tangent_en": [
+              -0.8526798873266977,
+              -0.5224337371844681
+            ],
+            "normal_en": [
+              0.5224337371844681,
+              -0.8526798873266977
+            ],
+            "segment_indices": [
+              44
+            ],
+            "geometry_station": 10816.0
+          },
+          "icon": {
+            "center_en": [
+              5509218.175821102,
+              5765248.67153321
+            ],
+            "tangent_en": [
+              -0.8526798869072874,
+              -0.5224337378690006
+            ],
+            "normal_en": [
+              0.5224337378690006,
+              -0.8526798869072874
+            ],
+            "segment_indices": [
+              44
+            ],
+            "geometry_station": 10816.0
+          }
+        }
+      },
+      {
+        "station_m": 11020.153709100001,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509044.098063,
+              5765142.01475
+            ],
+            "tangent_en": [
+              -0.8526798871234743,
+              -0.5224337375161553
+            ],
+            "normal_en": [
+              0.5224337375161553,
+              -0.8526798871234743
+            ],
+            "segment_indices": [
+              44,
+              45
+            ],
+            "geometry_station": 11020.1537081
+          },
+          "civil": {
+            "center_en": [
+              5509044.098058185,
+              5765142.014746748
+            ],
+            "tangent_en": [
+              -0.852679886736395,
+              -0.522433738147919
+            ],
+            "normal_en": [
+              0.522433738147919,
+              -0.852679886736395
+            ],
+            "segment_indices": [
+              45
+            ],
+            "geometry_station": 11020.153709100001
+          },
+          "icon": {
+            "center_en": [
+              5509044.098059503,
+              5765142.014747858
+            ],
+            "tangent_en": [
+              -0.8526798870906048,
+              -0.5224337375698026
+            ],
+            "normal_en": [
+              0.5224337375698026,
+              -0.8526798870906048
+            ],
+            "segment_indices": [
+              45
+            ],
+            "geometry_station": 11020.153709100001
+          }
+        }
+      },
+      {
+        "station_m": 11030.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5509035.707398593,
+              5765136.862451319
+            ],
+            "tangent_en": [
+              -0.8516494276636298,
+              -0.5241118700813898
+            ],
+            "normal_en": [
+              0.5241118700813898,
+              -0.8516494276636298
+            ],
+            "segment_indices": [
+              45
+            ],
+            "geometry_station": 11030.0
+          },
+          "civil": {
+            "center_en": [
+              5509035.707394365,
+              5765136.862448829
+            ],
+            "tangent_en": [
+              -0.851649427152695,
+              -0.5241118709116275
+            ],
+            "normal_en": [
+              0.5241118709116275,
+              -0.851649427152695
+            ],
+            "segment_indices": [
+              45
+            ],
+            "geometry_station": 11030.0
+          },
+          "icon": {
+            "center_en": [
+              5509035.707395681,
+              5765136.862449945
+            ],
+            "tangent_en": [
+              -0.8516494275080425,
+              -0.5241118703342096
+            ],
+            "normal_en": [
+              0.5241118703342096,
+              -0.8516494275080425
+            ],
+            "segment_indices": [
+              45
+            ],
+            "geometry_station": 11030.0
+          }
+        }
+      },
+      {
+        "station_m": 11380.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5508744.135506999,
+              5764943.365175571
+            ],
+            "tangent_en": [
+              -0.8189140755390585,
+              -0.5739161409857795
+            ],
+            "normal_en": [
+              0.5739161409857795,
+              -0.8189140755390585
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11380.0
+          },
+          "civil": {
+            "center_en": [
+              5508744.135503246,
+              5764943.365172408
+            ],
+            "tangent_en": [
+              -0.8189140746923032,
+              -0.5739161421940047
+            ],
+            "normal_en": [
+              0.5739161421940047,
+              -0.8189140746923032
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11380.0
+          },
+          "icon": {
+            "center_en": [
+              5508744.135505033,
+              5764943.365174194
+            ],
+            "tangent_en": [
+              -0.8189140755415899,
+              -0.5739161409821676
+            ],
+            "normal_en": [
+              0.5739161409821676,
+              -0.8189140755415899
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11380.0
+          }
+        }
+      },
+      {
+        "station_m": 11383.0,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5508741.678764772,
+              5764941.6434271475
+            ],
+            "tangent_en": [
+              -0.8189140755390585,
+              -0.5739161409857795
+            ],
+            "normal_en": [
+              0.5739161409857795,
+              -0.8189140755390585
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.0
+          },
+          "civil": {
+            "center_en": [
+              5508741.678761022,
+              5764941.643423981
+            ],
+            "tangent_en": [
+              -0.8189140746923032,
+              -0.5739161421940047
+            ],
+            "normal_en": [
+              0.5739161421940047,
+              -0.8189140746923032
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.0
+          },
+          "icon": {
+            "center_en": [
+              5508741.678762807,
+              5764941.643425771
+            ],
+            "tangent_en": [
+              -0.8189140755415899,
+              -0.5739161409821676
+            ],
+            "normal_en": [
+              0.5739161409821676,
+              -0.8189140755415899
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.0
+          }
+        }
+      },
+      {
+        "station_m": 11383.211158367169,
+        "frames": {
+          "inroads": {
+            "center_en": [
+              5508741.505844213,
+              5764941.522239952
+            ],
+            "tangent_en": [
+              -0.8189140755390585,
+              -0.5739161409857795
+            ],
+            "normal_en": [
+              0.5739161409857795,
+              -0.8189140755390585
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.211158367169
+          },
+          "civil": {
+            "center_en": [
+              5508741.505840464,
+              5764941.522236786
+            ],
+            "tangent_en": [
+              -0.8189140746923032,
+              -0.5739161421940047
+            ],
+            "normal_en": [
+              0.5739161421940047,
+              -0.8189140746923032
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.211158367167
+          },
+          "icon": {
+            "center_en": [
+              5508741.505842247,
+              5764941.522238576
+            ],
+            "tangent_en": [
+              -0.8189140755415899,
+              -0.5739161409821676
+            ],
+            "normal_en": [
+              0.5739161409821676,
+              -0.8189140755415899
+            ],
+            "segment_indices": [
+              46
+            ],
+            "geometry_station": 11383.211158367169
+          }
+        }
+      }
+    ]
+  },
+  "fixtures": {
+    "joint-inroads.xml": {
+      "kind": "original two source Line records with a minimal wrapper",
+      "source_format": "inroads",
+      "source_elements_1based": [
+        21,
+        22
+      ],
+      "sha256": "0b4cd5f0ea9e44fcd7eddd862b807894f506d8a180f77502239bcb412ce23030"
+    },
+    "joint-civil.xml": {
+      "kind": "original two source Line records with a minimal wrapper",
+      "source_format": "civil",
+      "source_elements_1based": [
+        21,
+        22
+      ],
+      "sha256": "c1866c05d04a4ac0d6110700b1ec1c10c839a7a2901d8d24c68f78b5c11a2f10"
+    },
+    "joint-icon.xml": {
+      "kind": "original two source Line records with a minimal wrapper",
+      "source_format": "icon",
+      "source_elements_1based": [
+        21,
+        22
+      ],
+      "sha256": "ea6c988759691b2375f92d03e4b22e2144c74385f90ab697719a5814ae9fb2e8"
+    },
+    "inroads-mini.xml": {
+      "kind": "synthetic format illustration, not a literal source fragment",
+      "source_format": "inroads",
+      "sha256": "14efa0d8e9247c1cf7cad82aac80fbf6bdab182872b555e4e43178137c4ed214"
+    },
+    "civil-mini.xml": {
+      "kind": "synthetic format illustration, not a literal source fragment",
+      "source_format": "civil",
+      "sha256": "2d8650ed1401558f7b5f0639049e216e4c11dccd0ea204359b5033693f8538dd"
+    },
+    "icon-mini.xml": {
+      "kind": "synthetic format illustration, not a literal source fragment",
+      "source_format": "icon",
+      "sha256": "425c2f38332e1a3ab5927a577a08ed6085f87ccec7376500a36323b3a2632c6c"
+    }
+  },
+  "independent_audit_check": {
+    "inroads": {
+      "stats": {
+        "Line": {
+          "count": 54,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 6,
+            "local_distance_m": "441.79224830",
+            "absolute_station_api": 1672.6359716
+          },
+          "tangent_norm": {
+            "value": 1.3720137865699007e-10,
+            "segment_index": 24,
+            "local_distance_m": "0.636954400",
+            "absolute_station_api": 6215.0919251
+          }
+        },
+        "Spiral": {
+          "count": 39,
+          "xy_m": {
+            "value": 2.08250058582033e-09,
+            "segment_index": 27,
+            "local_distance_m": "22.500000000",
+            "absolute_station_api": 6327.2153276
+          },
+          "tangent_norm": {
+            "value": 3.9836609381329256e-11,
+            "segment_index": 27,
+            "local_distance_m": "22.500000000",
+            "absolute_station_api": 6327.2153276
+          }
+        },
+        "Curve": {
+          "count": 48,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 7,
+            "local_distance_m": "434.331698325",
+            "absolute_station_api": 2548.7599181250002
+          },
+          "tangent_norm": {
+            "value": 1.5906533015916514e-12,
+            "segment_index": 19,
+            "local_distance_m": "21.089120400",
+            "absolute_station_api": 6020.1839225
+          }
+        }
+      },
+      "count": 141
+    },
+    "civil": {
+      "stats": {
+        "Line": {
+          "count": 54,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 6,
+            "local_distance_m": "441.7922482726315",
+            "absolute_station_api": 1672.6359715636065
+          },
+          "tangent_norm": {
+            "value": 2.288247222605317e-13,
+            "segment_index": 17,
+            "local_distance_m": "0.34723541827925",
+            "absolute_station_api": 5968.053096643732
+          }
+        },
+        "Spiral": {
+          "count": 39,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 18,
+            "local_distance_m": "22.50",
+            "absolute_station_api": 5991.5948028985695
+          },
+          "tangent_norm": {
+            "value": 2.9871395873278455e-14,
+            "segment_index": 18,
+            "local_distance_m": "7.50",
+            "absolute_station_api": 5976.5948028985695
+          }
+        },
+        "Curve": {
+          "count": 48,
+          "xy_m": {
+            "value": 0.0,
+            "segment_index": 2,
+            "local_distance_m": "30.2022360666675",
+            "absolute_station_api": 326.69910477492556
+          },
+          "tangent_norm": {
+            "value": 3.179679517821762e-15,
+            "segment_index": 19,
+            "local_distance_m": "42.1782408416785",
+            "absolute_station_api": 6041.273043740248
+          }
+        }
+      },
+      "count": 141
+    },
+    "icon": {
+      "stats": {
+        "Line": {
+          "count": 54,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 17,
+            "local_distance_m": "0.6944705",
+            "absolute_station_api": 5968.4003305
+          },
+          "tangent_norm": {
+            "value": 3.409934720319806e-10,
+            "segment_index": 17,
+            "local_distance_m": "0.34723525",
+            "absolute_station_api": 5968.05309525
+          }
+        },
+        "Spiral": {
+          "count": 39,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 12,
+            "local_distance_m": "100.0",
+            "absolute_station_api": 5783.563473
+          },
+          "tangent_norm": {
+            "value": 3.7562961310488014e-11,
+            "segment_index": 27,
+            "local_distance_m": "7.50",
+            "absolute_station_api": 6312.215327
+          }
+        },
+        "Curve": {
+          "count": 48,
+          "xy_m": {
+            "value": 1.3170890159654386e-09,
+            "segment_index": 2,
+            "local_distance_m": "60.4044719997387516970697399849382231731126229293789538970650",
+            "absolute_station_api": 356.90134099973875
+          },
+          "tangent_norm": {
+            "value": 2.1455948491508683e-12,
+            "segment_index": 19,
+            "local_distance_m": "42.1782405004282303321268883543675028350652524916514127555859",
+            "absolute_station_api": 6041.273041500428
+          }
+        }
+      },
+      "count": 141
+    },
+    "stage2_controls": {
+      "inroads": [
+        {
+          "control": "first_clothoid_local_100",
+          "station": "196.4968687",
+          "xy_error_to_old_reference_m": 4.147910426598623e-07
+        },
+        {
+          "control": "first_arc_midpoint",
+          "station": "356.90134085",
+          "xy_error_to_old_reference_m": 0.0
+        }
+      ],
+      "civil": [
+        {
+          "control": "first_clothoid_local_100",
+          "station": "196.4968687",
+          "xy_error_to_old_reference_m": 4.951729237704923e-07
+        },
+        {
+          "control": "first_arc_midpoint",
+          "station": "356.90134085",
+          "xy_error_to_old_reference_m": 4.9210506728376844e-08
+        }
+      ],
+      "icon": [
+        {
+          "control": "first_clothoid_local_100",
+          "station": "196.4968687",
+          "xy_error_to_old_reference_m": 4.75999687651455e-07
+        },
+        {
+          "control": "first_arc_midpoint",
+          "station": "356.90134085",
+          "xy_error_to_old_reference_m": 3.076594206341429e-07
+        }
+      ]
+    }
+  },
+  "profile_observations": {
+    "geo_pvi_count": 124,
+    "inroads_l_row_pvi_count": 126,
+    "geo_missing_from_inroads_l_row": [
+      [
+        2515.859881,
+        77.526557
+      ],
+      [
+        4173.453745,
+        68.92511
+      ]
+    ],
+    "civil_rowp_shares_126_inroads_l_row_pvi_after_rounding_6_decimals": true,
+    "warning": "Numeric correspondence does not assign roles or establish vertical profile equivalence.",
+    "max_paracurve_length_difference_by_ordinal": {
+      "ordinal": 2,
+      "s_inroads": 395.392537,
+      "s_civil": 395.392537070438,
+      "station_delta_m": -7.043797722872114e-08,
+      "height_delta_m": -6.00500058567377e-08,
+      "length_inroads": 183.953,
+      "length_civil": 183.953497898292,
+      "length_delta_m": -0.0004978982919965347
+    }
+  },
+  "shifted_joint": {
+    "method": "Original source Line elements 21 and 22, E/N Decimal-normalized vectors and their normalized sum. Wrapper start for Civil is a Decimal sum of preceding declared lengths. PI has no role here.",
+    "cases": {
+      "inroads": {
+        "origin_m": "6083.4512838",
+        "joint_m": "6093.3033399",
+        "right_start_m": "6093.3033399",
+        "center_en": [
+          "5509568.742316",
+          "5769700.121798"
+        ],
+        "tangents": {
+          "incoming": [
+            "0.0821092563434536582165846093652453569679846634091535475315116",
+            "-0.996623334074977904933908461026111902908505726904176862225965"
+          ],
+          "joint": [
+            "0.0507803375419963220007630036912974053153556701821580326980886",
+            "-0.998709846411419395763649830161965703387924270414269940128210"
+          ],
+          "outgoing": [
+            "0.0194013567067658464018282796101490286249437646374524837136710",
+            "-0.999811775964824707120612249181784234269264475406352420372350"
+          ]
+        },
+        "normal_en": {
+          "incoming": [
+            "0.996623334074977904933908461026111902908505726904176862225965",
+            "0.0821092563434536582165846093652453569679846634091535475315116"
+          ],
+          "joint": [
+            "0.998709846411419395763649830161965703387924270414269940128210",
+            "0.0507803375419963220007630036912974053153556701821580326980886"
+          ],
+          "outgoing": [
+            "0.999811775964824707120612249181784234269264475406352420372350",
+            "0.0194013567067658464018282796101490286249437646374524837136710"
+          ]
+        },
+        "same_station_controls": [
+          {
+            "station_m": "6093.3033379",
+            "state": "incoming",
+            "center_en": [
+              "5509568.74231583560647362159270108869376391662239687187727119",
+              "5769700.12179999537094422428647691752300401989145422838022404"
+            ]
+          },
+          {
+            "station_m": "6093.3033385",
+            "state": "incoming",
+            "center_en": [
+              "5509568.74231588487202742766489601864452953576961105266806923",
+              "5769700.12179939739694377929973395717792740422431248327678789"
+            ]
+          },
+          {
+            "station_m": "6093.3033395",
+            "state": "joint",
+            "center_en": [
+              "5509568.742316",
+              "5769700.121798"
+            ]
+          }
+        ]
+      },
+      "civil": {
+        "origin_m": "6083.451284581927",
+        "joint_m": "6093.303338988266",
+        "right_start_m": "6093.303338988266",
+        "center_en": [
+          "5509568.742316390388",
+          "5769700.121797824278"
+        ],
+        "tangents": {
+          "incoming": [
+            "0.0821092651058095719234016951040253441858219532647743121497884",
+            "-0.996623333353069695541111631594923727244294897362768803530471"
+          ],
+          "joint": [
+            "0.0507803312452636729303425067745170619797134797024837974410548",
+            "-0.998709846731582644984394946789978520916857576413257389020665"
+          ],
+          "outgoing": [
+            "0.0194013353090166701663901369006545186741654595689281248868871",
+            "-0.999811776380047997595852949580205823913192194763429672673202"
+          ]
+        },
+        "normal_en": {
+          "incoming": [
+            "0.996623333353069695541111631594923727244294897362768803530471",
+            "0.0821092651058095719234016951040253441858219532647743121497884"
+          ],
+          "joint": [
+            "0.998709846731582644984394946789978520916857576413257389020665",
+            "0.0507803312452636729303425067745170619797134797024837974410548"
+          ],
+          "outgoing": [
+            "0.999811776380047997595852949580205823913192194763429672673202",
+            "0.0194013353090166701663901369006545186741654595689281248868871"
+          ]
+        },
+        "same_station_controls": [
+          {
+            "station_m": "6093.3033379",
+            "state": "incoming",
+            "center_en": [
+              "5509568.74231630103122679049683341084684557108461303334502570",
+              "5769700.12179890886991613722416725676233691193948802777783063"
+            ]
+          },
+          {
+            "station_m": "6093.3033385",
+            "state": "joint",
+            "center_en": [
+              "5509568.742316390388",
+              "5769700.121797824278"
+            ]
+          },
+          {
+            "station_m": "6093.3033395",
+            "state": "joint",
+            "center_en": [
+              "5509568.742316390388",
+              "5769700.121797824278"
+            ]
+          }
+        ]
+      },
+      "icon": {
+        "origin_m": "6083.451282",
+        "joint_m": "6093.303338",
+        "right_start_m": "6093.303338",
+        "center_en": [
+          "5509568.742315992",
+          "5769700.121798102"
+        ],
+        "tangents": {
+          "incoming": [
+            "0.0821092563841354735654548936457503447298081895950910469278106",
+            "-0.996623334071626233854552357558403958464351877297682914481760"
+          ],
+          "joint": [
+            "0.0507803375647098205938171869296543954619270638167285017076345",
+            "-0.998709846410264506653746707613663067183491915822762459898494"
+          ],
+          "outgoing": [
+            "0.0194013567114309991739107861326165867864641887617911074886286",
+            "-0.999811775964734179788158825002276993374229996097538820463769"
+          ]
+        },
+        "normal_en": {
+          "incoming": [
+            "0.996623334071626233854552357558403958464351877297682914481760",
+            "0.0821092563841354735654548936457503447298081895950910469278106"
+          ],
+          "joint": [
+            "0.998709846410264506653746707613663067183491915822762459898494",
+            "0.0507803375647098205938171869296543954619270638167285017076345"
+          ],
+          "outgoing": [
+            "0.999811775964734179788158825002276993374229996097538820463769",
+            "0.0194013567114309991739107861326165867864641887617911074886286"
+          ]
+        },
+        "same_station_controls": [
+          {
+            "station_m": "6093.3033379",
+            "state": "joint",
+            "center_en": [
+              "5509568.742315992",
+              "5769700.121798102"
+            ]
+          },
+          {
+            "station_m": "6093.3033385",
+            "state": "joint",
+            "center_en": [
+              "5509568.742315992",
+              "5769700.121798102"
+            ]
+          },
+          {
+            "station_m": "6093.3033395",
+            "state": "outgoing",
+            "center_en": [
+              "5509568.74231602910203506714649876086617919892488017969628314",
+              "5769700.12179650028233605289873031776176249658450993865500585"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "source_directory": "_DATA/osie",
+  "angular_metadata_observation": {
+    "inroads": {
+      "samples": 50,
+      "observed_reference": "N clockwise, rad",
+      "max_residual_rad": 3.125230318978822e-07
+    },
+    "civil": {
+      "samples": 50,
+      "observed_reference": "E counterclockwise, decimal degrees",
+      "max_residual_rad": 2.2515322939398175e-13
+    }
+  },
+  "independent_audit_method": "423 interior points: separate 60-digit Decimal line normalization, circular rotation and direct binomial integration for clothoids; not CAD-exported ground truth. Stage-2 control points retain their original source-specific provenance."
+}

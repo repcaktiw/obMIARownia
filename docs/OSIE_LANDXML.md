@@ -13,6 +13,8 @@ Szczegóły rozszerzenia o `ArcSegment`, wzory i aktualne ograniczenia:
 [łuki kołowe](LUKI_KOLOWE.md).
 Obsługiwane warianty Spiral, metoda obliczeń i wyniki DP1163F/DK29:
 [klotoidy](KLOTOIDY.md).
+Zabezpieczona zgodność trzech reprezentacji DK29, testy formatów i semantyka
+przesuniętych styków: [ZGODNOSC_DK29.md](ZGODNOSC_DK29.md).
 Poniższy opis dotyczy odpowiedzialności samego importera; reguły siatki
 i wyboru punktu na rozbieżnym styku opisano w dokumentacji pikietowania.
 
