@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" version="1.2" time="18:00:33" date="2026-12-05" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.landxml.org/schema/LandXML-1.2">
+   <Application name="Geo Professional" desc="" manufacturer="Svensk Byggnadsgeodesi AB" version="2026.1.6.504" manufacturerURL="https://www.sbg.se/"></Application>
+   <Units>
+      <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="meter" widthUnit="meter" heightUnit="meter" velocityUnit="kilometersPerHour" flowUnit="literPerSecond" angularUnit="radians" directionUnit="radians" latLongAngularUnit="radians" elevationUnit="meter"></Metric>
+   </Units>
+   <Surfaces>
+      <Surface name="synt1_modelA" desc="">
+         <SourceData>
+            <Breaklines>
+               <Breakline brkType="standard" name="Breakline0">
+                  <PntList3D>5771171.26744889 5504906.25580326 90 5771783.213863629 5506387.222012446 90</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline1">
+                  <PntList3D>5770830.365793191 5505068.323803511 105 5771231.344380017 5505811.60118397 105 5771632.322966844 5506554.878564429 105</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline2">
+                  <PntList3D>5770665.503517074 5505160.534907102 105 5771098.616276364 5505917.783666893 105 5771531.729035654 5506675.032426684 105</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline3">
+                  <PntList3D>5770495.052689224 5505261.128838291 90 5771397.603794067 5506817.54049587 90</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline4">
+                  <PntList3D>5771171.26744889 5504906.25580326 90 5770830.365793191 5505068.323803511 105 5770665.503517074 5505160.534907102 105 5770495.052689224 5505261.128838291 90</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline5">
+                  <PntList3D>5771783.213863629 5506387.222012446 90 5771632.322966844 5506554.878564429 105 5771531.729035654 5506675.032426684 105 5771397.603794067 5506817.54049587 90</PntList3D>
+               </Breakline>
+            </Breaklines>
+         </SourceData>
+         <Definition surfType="TIN">
+            <Pnts>
+               <P id="1">5770495.052689224 5505261.128838291 90</P>
+               <P id="2">5770665.503517074 5505160.534907102 105</P>
+               <P id="3">5770830.365793191 5505068.323803511 105</P>
+               <P id="4">5771098.616276364 5505917.783666893 105</P>
+               <P id="5">5771171.26744889 5504906.25580326 90</P>
+               <P id="6">5771231.344380017 5505811.60118397 105</P>
+               <P id="7">5771397.603794067 5506817.54049587 90</P>
+               <P id="8">5771531.729035654 5506675.032426684 105</P>
+               <P id="9">5771632.322966844 5506554.878564429 105</P>
+               <P id="10">5771783.213863629 5506387.222012446 90</P>
+            </Pnts>
+            <Faces>
+               <F i="0">6 3 5</F>
+               <F i="0">6 2 3</F>
+               <F i="0">7 1 4</F>
+               <F i="0">2 6 4</F>
+               <F i="0">8 7 4</F>
+               <F i="0">5 10 6</F>
+               <F i="0">9 8 4</F>
+               <F i="0">10 9 6</F>
+               <F i="0">4 6 9</F>
+               <F i="0">4 1 2</F>
+            </Faces>
+         </Definition>
+      </Surface>
+   </Surfaces>
+</LandXML>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" version="1.2" time="18:15:54" date="2026-12-05" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.landxml.org/schema/LandXML-1.2">
+   <Application name="Geo Professional" desc="" manufacturer="Svensk Byggnadsgeodesi AB" version="2026.1.6.504" manufacturerURL="https://www.sbg.se/"></Application>
+   <Units>
+      <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="meter" widthUnit="meter" heightUnit="meter" velocityUnit="kilometersPerHour" flowUnit="literPerSecond" angularUnit="radians" directionUnit="radians" latLongAngularUnit="radians" elevationUnit="meter"></Metric>
+   </Units>
+   <Surfaces>
+      <Surface name="synt2_A" desc="">
+         <SourceData>
+            <Breaklines>
+               <Breakline brkType="standard" name="Breakline0">
+                  <PntList3D>5771095.698495215 5504700.824232507 99 5771074.332906736 5504787.049643156 99 5771102.068896879 5504871.784365335 99</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline1">
+                  <PntList3D>5771018.046841113 5504681.583114678 99 5770991.15639735 5504790.105262724 99 5771026.038353808 5504896.671239793 99</PntList3D>
+               </Breakline>
+               <Breakline brkType="standard" name="Breakline2">
+                  <PntList3D>5771047.166211401 5504688.798533864 101 5771022.347588371 5504788.959405385 101 5771054.54980746 5504887.338661871 101</PntList3D>
+               </Breakline>
+            </Breaklines>
+         </SourceData>
+         <Definition surfType="TIN">
+            <Pnts>
+               <P id="1">5770991.15639735 5504790.105262724 99</P>
+               <P id="2">5771018.046841113 5504681.583114678 99</P>
+               <P id="3">5771022.347588371 5504788.959405385 101</P>
+               <P id="4">5771026.038353808 5504896.671239793 99</P>
+               <P id="5">5771047.166211401 5504688.798533864 101</P>
+               <P id="6">5771054.54980746 5504887.338661871 101</P>
+               <P id="7">5771074.332906736 5504787.049643156 99</P>
+               <P id="8">5771095.698495215 5504700.824232507 99</P>
+               <P id="9">5771102.068896879 5504871.784365335 99</P>
+            </Pnts>
+            <Faces>
+               <F i="0">3 6 4</F>
+               <F i="0">3 7 6</F>
+               <F i="0">3 4 1</F>
+               <F i="0">5 7 3</F>
+               <F i="0">7 5 8</F>
+               <F i="0">1 2 3</F>
+               <F i="0">9 6 7</F>
+               <F i="0">5 3 2</F>
+            </Faces>
+         </Definition>
+      </Surface>
+   </Surfaces>
+</LandXML>

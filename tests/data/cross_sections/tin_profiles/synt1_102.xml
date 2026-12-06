@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" version="1.2" time="18:00:33" date="2026-12-05" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.landxml.org/schema/LandXML-1.2">
+   <Application name="Geo Professional" desc="" manufacturer="Svensk Byggnadsgeodesi AB" version="2026.1.6.504" manufacturerURL="https://www.sbg.se/"></Application>
+   <Units>
+      <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="meter" widthUnit="meter" heightUnit="meter" velocityUnit="kilometersPerHour" flowUnit="literPerSecond" angularUnit="radians" directionUnit="radians" latLongAngularUnit="radians" elevationUnit="meter"></Metric>
+   </Units>
+   <Surfaces>
+      <Surface name="synt1_102" desc="">
+         <SourceData>
+            <Breaklines>
+               <Breakline brkType="standard" name="Breakline0">
+                  <PntList3D>5771210.212668924 5504900.841893732 102 5770437.420749625 5505346.179609938 102 5771306.265901831 5506869.933168327 102 5771790.898122407 5506346.006443379 102 5771210.212668924 5504900.841893732 102</PntList3D>
+               </Breakline>
+            </Breaklines>
+         </SourceData>
+         <Definition surfType="TIN">
+            <Pnts>
+               <P id="1">5770437.420749625 5505346.179609938 102</P>
+               <P id="2">5771210.212668924 5504900.841893732 102</P>
+               <P id="3">5771306.265901831 5506869.933168327 102</P>
+               <P id="4">5771790.898122407 5506346.006443379 102</P>
+            </Pnts>
+            <Faces>
+               <F i="0">4 1 2</F>
+               <F i="0">1 4 3</F>
+            </Faces>
+         </Definition>
+      </Surface>
+   </Surfaces>
+</LandXML>

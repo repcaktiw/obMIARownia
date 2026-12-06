@@ -9,6 +9,9 @@ zależności. Obowiązują jednostki i ograniczenia importera: metry, geometria
 pikietażu. Nie należy ręcznie konstruować niesprawdzonego
 `Alignment` zamiast korzystać z importera.
 
+Gotowy `SectionFrame` można przekazać do osobnego
+[API profilu pojedynczego TIN](PROFILE_TIN.md), bez zmiany pikietowania.
+
 ## API i dwa tryby
 
 ```python

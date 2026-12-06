@@ -1,0 +1,119 @@
+{
+  "units": {
+    "xy": "E,N m",
+    "t": "m, positive in supplied normal direction",
+    "h": "m"
+  },
+  "golden_sha256": "4abf51d907b24ce7cb0acf03777cd422c59d308c38efa31ea11c12340693c455",
+  "portable_sources": {
+    "synt1_102.xml": {
+      "source": "_DATA/synt1/synt1_102.xml",
+      "sha256": "36d2e59a5e1f2115f1d499761ba92be0f6df063e3dda0331d9ef001d9d7052cd"
+    },
+    "synt1_odniesienie.xml": {
+      "source": "_DATA/synt1/synt1_odniesienie.xml",
+      "sha256": "60aaa4faeae8cde4f703f772defbd8bdc259ef6c83f0f94e37609b98ad9e04de"
+    },
+    "synt1_modelA.xml": {
+      "source": "_DATA/synt1/synt1_modelA.xml",
+      "sha256": "67cd4714328d9292852f122d02fe30643692cf5baa9947f78c37453038ff2972"
+    },
+    "synt1_modelV.xml": {
+      "source": "_DATA/synt1/synt1_modelV.xml",
+      "sha256": "bd3ee53d51d2a66bf494dd7e6ae3bb033f0a42ced5fcd49e0c8c3cfc38cafa74"
+    },
+    "synt2_A.xml": {
+      "source": "_DATA/synt2/synt2_A.xml",
+      "sha256": "73b94c0067da1e7f40da2fadd5ff8637c56b6b4e7d281392a5cdbea66fc1ae2a"
+    },
+    "synt2_B.xml": {
+      "source": "_DATA/synt2/synt2_B.xml",
+      "sha256": "7d6a2206113eddda963756a597fc68133346660f6eb1d636b410366685055542"
+    }
+  },
+  "local_cases": [
+    {
+      "path": "_DATA/real2/real2_pomiarA.xml",
+      "sha256": "0379878a6c2d83f06a1888ca32027bc805e972a050baebf1ba9932fc1f007a28",
+      "center_en": [
+        5506073.809578979,
+        5771309.469067569
+      ],
+      "normal_en": [
+        0.08628835322243071,
+        -0.9962702043613273
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    },
+    {
+      "path": "_DATA/real2/real2_pomiarB.xml",
+      "sha256": "6b60451e80fb3102d138e29950445dd7c66660b05cd124d5acc36589f5933ecb",
+      "center_en": [
+        5506054.662097359,
+        5771299.310831722
+      ],
+      "normal_en": [
+        1,
+        0
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    },
+    {
+      "path": "_DATA/real2/real2_odniesienie.xml",
+      "sha256": "6bbf017e6795195c96c8c8748b6817e4a6b5db67c848d59009ca7a052eac3ee2",
+      "center_en": [
+        5506082.132915688,
+        5771222.371899722
+      ],
+      "normal_en": [
+        1,
+        0
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    },
+    {
+      "path": "_DATA/real3/real3_pomiar.xml",
+      "sha256": "35c372da2b9a9f5a9dbb1f5eee33699584bd909fb5f75e662254825f2e7383bd",
+      "center_en": [
+        5503930.408122445,
+        5771056.081446629
+      ],
+      "normal_en": [
+        1,
+        0
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    },
+    {
+      "path": "_DATA/real3/real3_odniesienie.xml",
+      "sha256": "b1a5f6981261137c6f1aa2728856fe18fb79ebdc4bf44b8acefe8d426909d659",
+      "center_en": [
+        5503926.441758006,
+        5771040.040738352
+      ],
+      "normal_en": [
+        1,
+        0
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    },
+    {
+      "path": "_DATA/real1/D-98-0.xml",
+      "sha256": "aa80185ee56ac5d11c28765c92b830d81f6dde4e48ed9db744ca46fe7f2b8112",
+      "center_en": [
+        5509680.19985381,
+        5769342.765384782
+      ],
+      "normal_en": [
+        1,
+        0
+      ],
+      "purpose": "Diagnostic line selected through source footprint interior; not a new default road-section width and not a height golden."
+    }
+  ],
+  "rejected_local_mesh": {
+    "path": "_DATA/real1/D-odhumusowanie.xml",
+    "sha256": "31b88e54e7301ede28df4e6a0900b6248b2c9a77c1c46ad5b1c4a5656d2a701e",
+    "expected_load_error": "Zdegenerowany trójkąt w XY"
+  }
+}

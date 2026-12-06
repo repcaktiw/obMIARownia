@@ -4,14 +4,22 @@ Lokalna aplikacja Windows do objętości hałd na trójkątnych powierzchniach L
 
 Logo nagłówka (`logo.png`) i ikony (`app.png`, `app.ico`) znajdują się w `obmiarownia/assets`. Logo zachowuje proporcje 3:2 i białe tło źródła; osobna ikona ma przezroczystość. Plik ICO zawiera rozmiary od 16 do 256 px. Zasoby przygotowano poleceniem `python tools/prepare_branding.py "_INFO/Ikona obMIARownia.png" --logo "_INFO/Logo obMIARownia.png"`. Po podmianie grafik przebuduj EXE. Gotowe zasoby są częścią pakietu; budowanie nie wymaga prywatnego katalogu `_INFO`.
 
-obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Moduł hałd pozostaje dostępny; moduł przekrojów poprzecznych nie jest jeszcze zaimplementowany. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
+obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Moduł hałd pozostaje dostępny; API przekrojów poprzecznych jest rozwijane etapami, bez kompletnego GUI. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
 
 Pierwszy etap robót ziemnych udostępnia w Pythonie katalog osi/profili LandXML
 oraz odczyt osi z prostych: [docs/OSIE_LANDXML.md](docs/OSIE_LANDXML.md).
 Kolejny etap dodaje [pikietowanie oraz położenie i orientację przekrojów](docs/PIKIETOWANIE.md)
 na prostych, [poziomych łukach kołowych](docs/LUKI_KOLOWE.md)
 i [klotoidach](docs/KLOTOIDY.md), w tym pełny odczyt osi JD3a, DP1163F i DK29.
-Te API nie są jeszcze podłączone do GUI; nie wyznaczają przecięć TIN, pól ani objętości robót ziemnych.
+Osobne API wyznacza już [profil wysokościowy pojedynczego przekroju z pojedynczym TIN](docs/PROFILE_TIN.md),
+z zachowaniem źródłowej triangulacji i przerw.
+[Tabela robót ziemnych z gotowych pól](docs/TABELA_ROBOT_ZIEMNYCH.md) oblicza
+objętości metodą średnich pól, z odcinkiem przypisanym do końcowego przekroju
+i zachowaniem alertów braku pomiaru. [Porównanie profili pomiaru i odniesienia](docs/POROWNANIE_PROFILI.md)
+wyznacza zamknięte obszary i pola wykopu/nasypu, z oznaczeniem mostków przez
+potwierdzone dziury i zachowaniem rozłącznych części. Niepełne pokrycie odniesienia
+pozostaje jawne, bez ekstrapolacji. Bilans tabeli to nasyp minus wykop.
+Te API nie są jeszcze podłączone do GUI, eksportu DXF ani raportów robót ziemnych.
 
 ## Uruchomienie
 
