@@ -1,0 +1,15 @@
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.0"><Units><Metric linearUnit="meter"/></Units><Alignments><Alignment name="DK29-first-arc" staStart="296.4968687" length="120.8089443"><CoordGeom><ns0:Curve xmlns:ns0="http://www.landxml.org/schema/LandXML-1.0" rot="cw" crvType="arc" length="120.8089443" chord="120.7354917" dirStart="1.318845979" dirEnd="1.439654923" staStart="296.4968687" radius="1000.0000000">
+          <ns0:Start name="PG46" code="PŁK">
+              5770997.296289 5504353.607421 0.000000
+          </ns0:Start>
+          <ns0:Center name="PG47" code="CC">
+              5770028.868234 5504602.900625 0.000000
+          </ns0:Center>
+          <ns0:End name="PG48" code="KŁK">
+              5771020.281517 5504472.134794 0.000000
+          </ns0:End>
+          <ns0:Feature code="Curve">
+            <ns0:Property label="style" value="Default" />
+          </ns0:Feature>
+        </ns0:Curve>
+        </CoordGeom></Alignment></Alignments></LandXML>

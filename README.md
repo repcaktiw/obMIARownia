@@ -6,6 +6,13 @@ Logo nagłówka (`logo.png`) i ikony (`app.png`, `app.ico`) znajdują się w `ob
 
 obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Moduł hałd pozostaje dostępny; moduł przekrojów poprzecznych nie jest jeszcze zaimplementowany. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
 
+Pierwszy etap robót ziemnych udostępnia w Pythonie katalog osi/profili LandXML
+oraz odczyt osi z prostych: [docs/OSIE_LANDXML.md](docs/OSIE_LANDXML.md).
+Kolejny etap dodaje [pikietowanie oraz położenie i orientację przekrojów](docs/PIKIETOWANIE.md)
+na prostych, [poziomych łukach kołowych](docs/LUKI_KOLOWE.md)
+i [klotoidach](docs/KLOTOIDY.md), w tym pełny odczyt osi JD3a, DP1163F i DK29.
+Te API nie są jeszcze podłączone do GUI; nie wyznaczają przecięć TIN, pól ani objętości robót ziemnych.
+
 ## Uruchomienie
 
 Python **3.11–3.13, 64-bit**, z Tcl/Tk (standardowy instalator python.org). Lokalne środowisko obMIARowni: `.venv-obmiarownia`. Zastane `.venv313` wskazywało niedostępnego Pythona 3.15; pozostawiono je bez zmian. Jeśli `python` nie wskazuje obsługiwanej wersji, użyj pełnej ścieżki do interpretera 3.11–3.13.

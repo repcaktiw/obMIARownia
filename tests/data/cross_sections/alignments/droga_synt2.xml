@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" version="1.2" time="18:16:05" date="2026-12-05" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.landxml.org/schema/LandXML-1.2">
+   <Application name="Geo Professional" desc="" manufacturer="Svensk Byggnadsgeodesi AB" version="2026.1.6.504" manufacturerURL="https://www.sbg.se/"></Application>
+   <Units>
+      <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="meter" widthUnit="meter" heightUnit="meter" velocityUnit="kilometersPerHour" flowUnit="literPerSecond" angularUnit="radians" directionUnit="radians" latLongAngularUnit="radians" elevationUnit="meter"></Metric>
+   </Units>
+   <Alignments>
+      <Alignment name="droga_synt2" length="200.962694" staStart="0">
+         <CoordGeom>
+            <Line length="100.318563" staStart="0">
+               <Start>5771056.872668164 5504691.203673593</Start>
+               <End>5771032.744652024 5504788.577453018</End>
+            </Line>
+            <Line length="100.644131" staStart="100.318563">
+               <Start>5771032.744652043 5504788.57745294</Start>
+               <End>5771064.053625208 5504884.227802151</End>
+            </Line>
+         </CoordGeom>
+         <Profile>
+            <ProfAlign name="droga_synt2">
+               <PVI>0 100</PVI>
+               <PVI>200.963 100</PVI>
+            </ProfAlign>
+         </Profile>
+      </Alignment>
+   </Alignments>
+</LandXML>

@@ -1,0 +1,15 @@
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.0"><Units><Metric linearUnit="meter"/></Units><Alignments><Alignment name="DK29-first-clothoid" staStart="96.4968687" length="200.0000000"><CoordGeom><ns0:Spiral xmlns:ns0="http://www.landxml.org/schema/LandXML-1.0" length="200.0000000" radiusEnd="1000.0000000" radiusStart="INF" rot="cw" spiType="clothoid" dirStart="1.218845979" dirEnd="1.318845979" staStart="96.4968687" constant="447.2135955" theta="0.100000000" totalY="6.6619063" totalX="199.8000926" tanLong="133.4032415" tanShort="66.7302242">
+          <ns0:Start name="PG29" code="PKPwe">
+              5770934.672898 5504163.758089 0.000000
+          </ns0:Start>
+          <ns0:PI name="PG45" code="PI">
+              5770980.660898 5504288.984000 0.000000
+          </ns0:PI>
+          <ns0:End name="PG46" code="PŁK">
+              5770997.296289 5504353.607421 0.000000
+          </ns0:End>
+          <ns0:Feature code="Spiral">
+            <ns0:Property label="style" value="Default" />
+          </ns0:Feature>
+        </ns0:Spiral>
+        </CoordGeom></Alignment></Alignments></LandXML>

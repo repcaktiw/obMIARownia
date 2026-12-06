@@ -1,5 +1,9 @@
 # Walidacja z plików użytkownika
 
+Wzorce przyszłego modułu przekrojów są opisane osobno w
+[cross_sections/README.md](cross_sections/README.md). Nie są przypadkami
+silnika hałd i nie należy dopisywać ich do `validation.json`.
+
 `saiyanpile_legacy.xml` jest małym, syntetycznym eksportem utworzonym przed
 przemianowaniem przez niezmieniony kod SaiyanPile 1.0.0 z commita `10b6271`
 w tej kopii repozytorium (05.12.2026). Zawiera deklarację EPSG:2176 oraz

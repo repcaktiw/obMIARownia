@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="iso-8859-2" ?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.1 http://www.landxml.org/schema/landxml-1.1/LandXML-1.1.xsd" version="1.1" date="2026-12-05" time="20:03:59">
+  <Project name="2023.017_DK29">
+    <Feature code="GridScaleFactor">
+      <Property label="GridScaleFactor" value="1.000000000000"/>
+    </Feature>
+  </Project>
+  <Units>
+    <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="HPA"/>
+  </Units>
+  <Application name="Bentley InRoads V8i (SELECTseries 2)" manufacturer="Bentley Systems, Inc." version="08.11.07.566" manufacturerURL="www.bentley.com"/>
+  <Alignments>
+    <Alignment name="04_DP1163F" length="474.4250459" staStart="0.0000000" state="proposed">
+      <CoordGeom name="04_DP1163F" state="proposed">
+        <Line length="4.5453773" dir="6.215426439" staStart="0.0000000">
+          <Start name="PG193" code="PT">
+              5770981.113126 5506096.345176 0.000000
+          </Start>
+          <End name="PG194" code="PKPwe">
+              5770985.648073 5506096.037422 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Spiral length="27.0000000" radiusEnd="360.0000000" radiusStart="INF" rot="cw" spiType="clothoid" dirStart="6.215426440" dirEnd="6.252926440" staStart="4.5453773" constant="98.5900604" theta="0.037500000" totalY="0.3374660" totalX="26.9962034" tanLong="18.0013284" tanShort="9.0012032">
+          <Start name="PG194" code="PKPwe">
+              5770985.648073 5506096.037422 0.000000
+          </Start>
+          <PI name="PG199" code="PI">
+              5771003.608092 5506094.818606 0.000000
+          </PI>
+          <End name="PG200" code="PŁK">
+              5771012.605175 5506094.546281 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Curve rot="cw" crvType="arc" length="23.3548131" chord="23.3507177" dirStart="6.252926440" dirEnd="0.034615614" staStart="31.5453773" radius="360.0000000">
+          <Start name="PG200" code="PŁK">
+              5771012.605175 5506094.546281 0.000000
+          </Start>
+          <Center name="PG201" code="CC">
+              5771023.496705 5506454.381486 0.000000
+          </Center>
+          <End name="PG202" code="KŁK">
+              5771035.955837 5506094.597148 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Spiral length="27.0000000" radiusEnd="INF" radiusStart="360.0000000" rot="cw" spiType="clothoid" dirStart="0.034615613" dirEnd="0.072115614" staStart="54.9001903" constant="98.5900604" theta="0.037500000" totalY="0.3374660" totalX="26.9962034" tanLong="18.0013284" tanShort="9.0012032">
+          <Start name="PG202" code="KŁK">
+              5771035.955837 5506094.597148 0.000000
+          </Start>
+          <PI name="PG203" code="PI">
+              5771044.951648 5506094.908667 0.000000
+          </PI>
+          <End name="PG204" code="PKPwy">
+              5771062.906188 5506096.205719 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Line length="1.8159736" dir="0.072115613" staStart="81.9001903">
+          <Start name="PG204" code="PKPwy">
+              5771062.906188 5506096.205719 0.000000
+          </Start>
+          <End name="PG195" code="PKPwe">
+              5771064.717441 5506096.336566 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Spiral length="30.0000000" radiusEnd="360.0000000" radiusStart="INF" rot="ccw" spiType="clothoid" dirStart="0.072115614" dirEnd="0.030448947" staStart="83.7161639" constant="103.9230485" theta="0.041666667" totalY="0.4166149" totalX="29.9947921" tanLong="20.0018223" tanShort="10.0016505">
+          <Start name="PG195" code="PKPwe">
+              5771064.717441 5506096.336566 0.000000
+          </Start>
+          <PI name="PG205" code="PI">
+              5771084.667275 5506097.777760 0.000000
+          </PI>
+          <End name="PG206" code="PŁK">
+              5771094.664289 5506098.082252 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Curve rot="ccw" crvType="arc" length="48.9146044" chord="48.8769861" dirStart="0.030448947" dirEnd="6.177760353" staStart="113.7161639" radius="360.0000000">
+          <Start name="PG206" code="PŁK">
+              5771094.664289 5506098.082252 0.000000
+          </Start>
+          <Center name="PG207" code="CC">
+              5771105.624216 5505738.249124 0.000000
+          </Center>
+          <End name="PG208" code="KŁK">
+              5771143.506935 5506096.250381 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Spiral length="30.0000000" radiusEnd="INF" radiusStart="360.0000000" rot="ccw" spiType="clothoid" dirStart="6.177760353" dirEnd="6.136093686" staStart="162.6307683" constant="103.9230485" theta="0.041666667" totalY="0.4166149" totalX="29.9947921" tanLong="20.0018223" tanShort="10.0016505">
+          <Start name="PG208" code="KŁK">
+              5771143.506935 5506096.250381 0.000000
+          </Start>
+          <PI name="PG209" code="PI">
+              5771153.453055 5506095.197909 0.000000
+          </PI>
+          <End name="PG210" code="PKPwy">
+              5771173.238888 5506092.266407 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Line length="36.7937651" dir="6.136093686" staStart="192.6307683">
+          <Start name="PG210" code="PKPwy">
+              5771173.238888 5506092.266407 0.000000
+          </Start>
+          <End name="PG196" code="PKPwe">
+              5771209.635336 5506086.873847 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Spiral length="40.0000000" radiusEnd="975.0000000" radiusStart="INF" rot="cw" spiType="clothoid" dirStart="6.136093686" dirEnd="6.156606507" staStart="229.4245333" constant="197.4841766" theta="0.020512821" totalY="0.2734960" totalX="39.9983169" tanLong="26.6672555" tanShort="13.3338666">
+          <Start name="PG196" code="PKPwe">
+              5771209.635336 5506086.873847 0.000000
+          </Start>
+          <PI name="PG211" code="PI">
+              5771236.014626 5506082.965446 0.000000
+          </PI>
+          <End name="PG212" code="PŁK">
+              5771249.241816 5506081.282165 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Curve rot="cw" crvType="arc" length="53.6919483" chord="53.6851642" dirStart="6.156606507" dirEnd="6.211675172" staStart="269.4245333" radius="975.0000000">
+          <Start name="PG212" code="PŁK">
+              5771249.241816 5506081.282165 0.000000
+          </Start>
+          <Center name="PG213" code="CC">
+              5771372.326849 5507048.481769 0.000000
+          </Center>
+          <End name="PG214" code="KŁK">
+              5771302.663875 5506075.973636 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Spiral length="40.0000000" radiusEnd="INF" radiusStart="975.0000000" rot="cw" spiType="clothoid" dirStart="6.211675172" dirEnd="6.232187992" staStart="323.1164816" constant="197.4841766" theta="0.020512821" totalY="0.2734960" totalX="39.9983169" tanLong="26.6672555" tanShort="13.3338666">
+          <Start name="PG214" code="KŁK">
+              5771302.663875 5506075.973636 0.000000
+          </Start>
+          <PI name="PG215" code="PI">
+              5771315.963664 5506075.020941 0.000000
+          </PI>
+          <End name="PG216" code="PKPwy">
+              5771342.596250 5506073.661572 0.000000
+          </End>
+          <Feature code="Spiral">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Spiral>
+        <Line length="91.9236417" dir="6.232187992" staStart="363.1164816">
+          <Start name="PG216" code="PKPwy">
+              5771342.596250 5506073.661572 0.000000
+          </Start>
+          <End name="PG197" code="W">
+              5771434.400383 5506068.975745 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Line length="19.3849226" dir="6.249904491" staStart="455.0401233">
+          <Start name="PG197" code="W">
+              5771434.400383 5506068.975745 0.000000
+          </Start>
+          <End name="PG198" code="KT">
+              5771453.774571 5506068.330718 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+      </CoordGeom>
+      <Profile>
+        <ProfAlign name="L_row_DP1163F">
+          <PVI>
+              0.055127 68.300281
+          </PVI>
+          <PVI>
+              21.850182 66.934685
+          </PVI>
+          <PVI>
+              56.063847 64.533426
+          </PVI>
+          <PVI>
+              71.187985 63.905310
+          </PVI>
+          <PVI>
+              78.872687 63.120745
+          </PVI>
+          <PVI>
+              80.050102 63.116065
+          </PVI>
+          <PVI>
+              80.200397 63.541523
+          </PVI>
+          <PVI>
+              86.379820 63.269919
+          </PVI>
+          <PVI>
+              101.845716 63.037620
+          </PVI>
+          <PVI>
+              113.790060 62.853402
+          </PVI>
+          <PVI>
+              159.441475 61.072997
+          </PVI>
+          <PVI>
+              236.062529 58.958501
+          </PVI>
+          <PVI>
+              311.727167 58.572778
+          </PVI>
+          <PVI>
+              344.419170 58.407011
+          </PVI>
+          <PVI>
+              393.874035 58.258401
+          </PVI>
+          <PVI>
+              436.602285 57.403836
+          </PVI>
+          <PVI>
+              454.886373 57.078952
+          </PVI>
+          <Feature code="ProfAlign">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </ProfAlign>
+        <ProfAlign name="niweleta_DP1163F">
+          <PVI>
+              0.000000 69.257948
+          </PVI>
+          <ParaCurve length="50.7720000">
+              25.969930 68.214359
+          </ParaCurve>
+          <ParaCurve length="95.5200000">
+              137.193880 66.097826
+          </ParaCurve>
+          <ParaCurve length="76.4470000">
+              226.446848 67.951670
+          </ParaCurve>
+          <ParaCurve length="82.7220000">
+              411.419565 58.695080
+          </ParaCurve>
+          <PVI>
+              455.040123 58.015665
+          </PVI>
+          <Feature code="ProfAlign">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </ProfAlign>
+        <ProfAlign name="P_row_DP1163F">
+          <PVI>
+              0.064845 68.546321
+          </PVI>
+          <PVI>
+              3.523724 68.388141
+          </PVI>
+          <PVI>
+              12.348956 67.592682
+          </PVI>
+          <PVI>
+              21.857957 67.001957
+          </PVI>
+          <PVI>
+              56.216616 64.599320
+          </PVI>
+          <PVI>
+              78.748695 63.608044
+          </PVI>
+          <PVI>
+              79.312897 63.837198
+          </PVI>
+          <PVI>
+              85.559237 63.284704
+          </PVI>
+          <PVI>
+              120.384536 62.756950
+          </PVI>
+          <PVI>
+              234.501805 58.978571
+          </PVI>
+          <PVI>
+              316.521947 58.558500
+          </PVI>
+          <PVI>
+              344.343758 58.416584
+          </PVI>
+          <PVI>
+              392.674897 58.282384
+          </PVI>
+          <PVI>
+              436.602285 57.403836
+          </PVI>
+          <PVI>
+              454.964895 57.071740
+          </PVI>
+          <Feature code="ProfAlign">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </ProfAlign>
+      </Profile>
+      <Feature code="Alignment">
+        <Property label="style" value="Default"/>
+        <Property label="guid" value="81fb024d-68fc-49aa-b1e7-4c9035e0aa86"/>
+      </Feature>
+    </Alignment>
+  </Alignments>
+</LandXML>

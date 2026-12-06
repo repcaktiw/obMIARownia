@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="iso-8859-2" ?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.1 http://www.landxml.org/schema/landxml-1.1/LandXML-1.1.xsd" version="1.1" date="2026-12-05" time="20:04:18">
+  <Project name="2023.017_DK29">
+    <Feature code="GridScaleFactor">
+      <Property label="GridScaleFactor" value="1.000000000000"/>
+    </Feature>
+  </Project>
+  <Units>
+    <Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="HPA"/>
+  </Units>
+  <Application name="Bentley InRoads V8i (SELECTseries 2)" manufacturer="Bentley Systems, Inc." version="08.11.07.566" manufacturerURL="www.bentley.com"/>
+  <Alignments>
+    <Alignment name="JD3a" length="112.0830532" staStart="0.0000000" state="proposed">
+      <CoordGeom name="JD3a" state="proposed">
+        <Line length="3.0118919" dir="4.660190365" staStart="0.0000000">
+          <Start name="PG181" code="PT">
+              5771338.029880 5506073.900943 0.000000
+          </Start>
+          <End name="PG182" code="S">
+              5771337.872735 5506070.893154 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Curve rot="ccw" crvType="arc" length="21.0240679" chord="19.3449325" dirStart="4.660190366" dirEnd="3.258585842" staStart="3.0118919" radius="15.0000000">
+          <Start name="PG182" code="S">
+              5771337.872735 5506070.893154 0.000000
+          </Start>
+          <Center name="PG187" code="CC">
+              5771322.893165 5506071.675778 0.000000
+          </Center>
+          <End name="PG188" code="PT">
+              5771324.644062 5506056.778316 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Line length="33.1197396" dir="3.258585842" staStart="24.0359598">
+          <Start name="PG188" code="PT">
+              5771324.644062 5506056.778316 0.000000
+          </Start>
+          <End name="PG183" code="S">
+              5771291.750726 5506052.912365 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Curve rot="cw" crvType="arc" length="15.7578788" chord="14.6498434" dirStart="3.258585842" dirEnd="4.571742413" staStart="57.1556993" radius="12.0000000">
+          <Start name="PG183" code="S">
+              5771291.750726 5506052.912365 0.000000
+          </Start>
+          <Center name="PG189" code="CC">
+              5771293.151444 5506040.994396 0.000000
+          </Center>
+          <End name="PG190" code="PT">
+              5771281.269937 5506042.676596 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Line length="7.7412420" dir="4.571742413" staStart="72.9135782">
+          <Start name="PG190" code="PT">
+              5771281.269937 5506042.676596 0.000000
+          </Start>
+          <End name="PG184" code="S">
+              5771280.184744 5506035.011794 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Curve rot="cw" crvType="arc" length="13.9882680" chord="13.9768662" dirStart="4.571742413" dirEnd="4.711625093" staStart="80.6548202" radius="100.0000000">
+          <Start name="PG184" code="S">
+              5771280.184744 5506035.011794 0.000000
+          </Start>
+          <Center name="PG191" code="CC">
+              5771379.197301 5506020.993462 0.000000
+          </Center>
+          <End name="PG192" code="PT">
+              5771279.197330 5506021.069851 0.000000
+          </End>
+          <Feature code="Curve">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Curve>
+        <Line length="5.8636087" dir="4.711625092" staStart="94.6430882">
+          <Start name="PG192" code="PT">
+              5771279.197330 5506021.069851 0.000000
+          </Start>
+          <End name="PG185" code="W">
+              5771279.192851 5506015.206243 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+        <Line length="11.5763563" dir="4.807307833" staStart="100.5066969">
+          <Start name="PG185" code="W">
+              5771279.192851 5506015.206243 0.000000
+          </Start>
+          <End name="PG186" code="KT">
+              5771280.290016 5506003.681997 0.000000
+          </End>
+          <Feature code="Line">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </Line>
+      </CoordGeom>
+      <Profile>
+        <ProfAlign name="niweleta_JD3a">
+          <PVI>
+              0.005818 61.341140
+          </PVI>
+          <ParaCurve length="6.7560000">
+              7.526410 61.228846
+          </ParaCurve>
+          <ParaCurve length="25.6820000">
+              42.184577 59.541042
+          </ParaCurve>
+          <ParaCurve length="10.8840000">
+              83.458528 59.297714
+          </ParaCurve>
+          <ParaCurve length="10.6930000">
+              102.534784 57.801135
+          </ParaCurve>
+          <PVI>
+              112.083053 57.460467
+          </PVI>
+          <Feature code="ProfAlign">
+            <Property label="style" value="Default"/>
+          </Feature>
+        </ProfAlign>
+      </Profile>
+      <Feature code="Alignment">
+        <Property label="style" value="Default"/>
+        <Property label="guid" value="f2111d95-1f7f-4ba8-9cd1-bae611b56f04"/>
+      </Feature>
+    </Alignment>
+  </Alignments>
+</LandXML>

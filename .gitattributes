@@ -1,0 +1,3 @@
+# Reference hashes cover exact source bytes, including encoding and line endings.
+tests/data/cross_sections/**/*.xml -text
+tests/data/cross_sections/**/*.json -text
