@@ -5,7 +5,7 @@ wybranej osi złożonej z prostych, poziomych łuków kołowych i obsługiwanych
 klotoid. Nie importuje GUI, silnika hałd ani
 czytnika powierzchni. Nie zmieniono `obmiarownia.landxml`.
 Nie generuje przekrojów, pikiet, pól, objętości ani raportów. Nowy odczyt
-nie jest jeszcze podłączony do GUI ani do poleceń CLI.
+jest wykorzystywany przez GUI przekrojów; nie dodano osobnego polecenia CLI.
 
 Kolejny etap jest dostępny jako osobne API `obmiarownia.stationing`:
 [pikiety, położenie i orientacja przekrojów](PIKIETOWANIE.md).
@@ -17,6 +17,9 @@ Zabezpieczona zgodność trzech reprezentacji DK29, testy formatów i semantyka
 przesuniętych styków: [ZGODNOSC_DK29.md](ZGODNOSC_DK29.md).
 Poniższy opis dotyczy odpowiedzialności samego importera; reguły siatki
 i wyboru punktu na rozbieżnym styku opisano w dokumentacji pikietowania.
+
+Aktualny, całościowy przegląd obsługiwanych wariantów, danych pomijanych
+i wyników plików rzeczywistych: [audyt importu osi](AUDYT_IMPORTU_OSI_LANDXML.md).
 
 ## Użycie
 

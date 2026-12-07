@@ -133,7 +133,9 @@ def test_line_spiral_arc_spiral_line_and_characteristic_reasons(tmp_path, rotati
     ('radiusEnd', 'NaN', AlignmentError, 'NaN'),
     ('radiusEnd', None, AlignmentError, 'liczba'),
     ('radiusEnd', '1e-320', UnsupportedAlignmentError, 'krzywizny'),
-    ('radiusEnd', '1', UnsupportedAlignmentError, 'numeryczny'),
+    # This is within the extended integral domain, but the unchanged source
+    # endpoint is inconsistent with the new radius; still reject the geometry.
+    ('radiusEnd', '1', AlignmentError, 'koniec obliczony'),
     ('length', None, AlignmentError, 'jawna'),
     ('length', '0', AlignmentError, 'dodatnia'),
     ('length', 'NaN', AlignmentError, 'NaN'),

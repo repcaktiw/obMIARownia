@@ -19,8 +19,9 @@ from defusedxml.ElementTree import iterparse
 XY_TOLERANCE_M = 1e-4
 LENGTH_TOLERANCE_M = 1e-4
 STATION_TOLERANCE_M = 1e-4
-# Numerical domain of the bounded power series, NOT a data agreement tolerance.
+# Local numerical domain of the bounded power series, NOT a data tolerance.
 MAX_CLOTHOID_PHASE = 1.0
+MAX_CLOTHOID_PIECES = 4096  # explicit work bound; never truncate an integral
 _NAMESPACES = ('', *(f'http://www.landxml.org/schema/LandXML-1.{i}' for i in (0, 1, 2)))
 _METRES = ('meter', 'metre', 'm')
 
@@ -208,16 +209,8 @@ class ArcSegment:
         return -self.direction_sign*sin(angle), self.direction_sign*cos(angle)
 
 
-def _clothoid_integral(distance, curvature_start, curvature_rate):
-    """Integral of exp(i*(k0*t + rate*t*t/2)), in the initial tangent frame.
-
-    After t=distance*x: coefficients of exp(i*(a*x+b*x*x)) satisfy
-    c[n]=(i*a*c[n-1]+2*i*b*c[n-2])/n. Integrate each x**n analytically.
-    The loader bounds |a|+|b| <= 1 over the entire element; 80 terms then
-    comfortably exceed float64 precision, without Fresnel subtraction.
-    """
-    a = curvature_start*distance
-    b = curvature_rate*distance*distance/2
+def _clothoid_series(distance, a, b):
+    """Integral on one interval with |a|+|b| <= 1 after t=distance*x."""
     previous, current = 0j, 1+0j
     terms = [current]
     for n in range(1, 81):
@@ -225,6 +218,39 @@ def _clothoid_integral(distance, curvature_start, curvature_rate):
         terms.append(following/(n+1))
         previous, current = current, following
     return distance*complex(fsum(t.real for t in terms), fsum(t.imag for t in terms))
+
+
+def _clothoid_integral(distance, curvature_start, curvature_rate):
+    """Evaluate the original quadratic-phase integral, not a polyline.
+
+    Preserve the old single-series path for its original domain. Otherwise
+    split integration into equal power-of-two intervals: at x0=i/n the local
+    phase is theta0 + A*u + B*u², A=(a+2*b*x0)/n and B=b/n². A bound on the
+    derivative of the phase guarantees |A|+|B| <= 1 for every piece. Rotate
+    each integral by exp(i*theta0), then use fsum in the original tangent frame.
+    Source segments, stationing and endpoint agreement tolerances are unchanged.
+    """
+    a = curvature_start*distance
+    b = curvature_rate*distance*distance/2
+    if not isfinite(a) or not isfinite(b) or not isfinite(a+2*b):
+        raise UnsupportedAlignmentError('Nieprawidłowy zakres numeryczny całki klotoidy.')
+    if abs(a)+abs(b) <= MAX_CLOTHOID_PHASE:
+        return _clothoid_series(distance,a,b)
+    derivative_bound=max(abs(a),abs(a+2*b))
+    count=1
+    while derivative_bound/count+abs(b)/(count*count) > MAX_CLOTHOID_PHASE:
+        count*=2
+        if count>MAX_CLOTHOID_PIECES:
+            raise UnsupportedAlignmentError(
+                f'Zakres numeryczny klotoidy wymaga ponad {MAX_CLOTHOID_PIECES} '
+                'podprzedziałów całkowania; nie obniżono dokładności.')
+    pieces=[]
+    for index in range(count):
+        x0=index/count
+        phase=a*x0+b*x0*x0
+        local=_clothoid_series(distance/count,(a+2*b*x0)/count,b/(count*count))
+        pieces.append(complex(cos(phase),sin(phase))*local)
+    return complex(fsum(z.real for z in pieces),fsum(z.imag for z in pieces))
 
 
 @dataclass(frozen=True)
@@ -487,11 +513,11 @@ def _load_clothoid(element, namespace, common, label, difference):
     length = segment.length
     if not isfinite(segment.curvature_rate) or segment.curvature_rate == 0:
         raise UnsupportedAlignmentError(f'{label}: zmiana krzywizny poza zakresem reprezentacji float64.')
-    phase = abs(segment.curvature_start*length)+abs((segment.curvature_end-segment.curvature_start)*length/2)
-    if not isfinite(phase) or phase > MAX_CLOTHOID_PHASE:
-        raise UnsupportedAlignmentError(f'{label}: parametry przekraczają obsługiwany zakres numeryczny klotoidy (phase <= 1 rad).')
     index = segment.index
-    expected_end = segment._computed_position_en_at(length)
+    try:
+        expected_end = segment._computed_position_en_at(length)
+    except UnsupportedAlignmentError as exc:
+        raise UnsupportedAlignmentError(f'{label}: {exc}') from exc
     difference('spiral_closure_rounding', label+': koniec obliczony klotoidy różni się od End',
                hypot(expected_end[0]-end.e, expected_end[1]-end.n), XY_TOLERANCE_M, index)
     outgoing = (end.e-pi.e, end.n-pi.n)

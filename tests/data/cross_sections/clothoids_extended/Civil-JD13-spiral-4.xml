@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:LandXML xmlns:ns0="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.2 http://www.landxml.org/schema/LandXML-1.2/LandXML-1.2.xsd" date="2026-12-06" time="10:06:24" version="1.2" language="English" readOnly="false"><ns0:Units>
+		<ns0:Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="millimeter" angularUnit="decimal degrees" directionUnit="decimal degrees" />
+	</ns0:Units>
+	<ns0:Alignments><ns0:Alignment name="Civil-JD13-spiral-4" staStart="40.469739560889" length="30."><ns0:CoordGeom><ns0:Spiral length="30." radiusEnd="INF" radiusStart="40." rot="cw" spiType="clothoid" theta="21.485917317406" totalY="3.712500716453" totalX="29.580862685797" tanLong="20.14933304956" tanShort="10.135897239459">
+					<ns0:Start>5767573.214706730098 5509772.242199619301</ns0:Start>
+					<ns0:PI>5767565.416450277902 5509778.717043953016</ns0:PI>
+					<ns0:End>5767546.27698469162 5509785.015970800072</ns0:End>
+				</ns0:Spiral>
+				</ns0:CoordGeom></ns0:Alignment></ns0:Alignments></ns0:LandXML>

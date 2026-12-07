@@ -12,6 +12,11 @@ Nie zwracamy niepełnej osi po pominięciu nieobsługiwanej geometrii.
 | `_DATA/real2/DP1163F.xml` | 5 Line, 3 Curve, 6 Spiral | 3 INF→R, 3 R→INF | 4 cw, 2 ccw | 360, 975 | 27, 30, 40 |
 | `_DATA/real1/DK29.xml` | 18 Line, 16 Curve, 13 Spiral | 6 INF→R, 7 R→INF | 10 cw, 3 ccw | 200, 800, 1000, 1200, 1500, 1800 | 30, 150, 200 |
 
+Rozszerzenie numeryczne z 2026-12-07 obejmuje również JD1 i JD2 z
+`../_DATA/real3/JD1_JD2.xml` oraz JD13 z eksportu Civil. Pełny zakres odczytu,
+zachowanie metadanych i pozostałe ograniczenia opisuje
+[audyt importu osi](AUDYT_IMPORTU_OSI_LANDXML.md).
+
 W obu plikach każdy Spiral deklaruje clothoid, length, radiusStart,
 radiusEnd, rot, staStart i zawiera Start, PI, End w kolejności N E H.
 INF oznacza nieskończony promień, czyli zerową krzywiznę. Przejście INF→R
@@ -78,7 +83,7 @@ assert len(layout.sections) == 33
 ```
 
 Położenie zwracane jest w E,N, jednostkowa styczna zgodnie z narastaniem
-pikietażu, normalna `(-u_N, u_E)` w lewo. H nie jest niweletą.
+pikietażu, normalna `(u_N, -u_E)` w prawo. H nie jest niweletą.
 Dokładnie na początku/końcu zwracany jest surowy Start/End. Styczna końcowa
 wynika z całki krzywizny, a jej zgodność z PI→End podlega kontroli.
 Nie przesuwa się źródłowego End do wyniku obliczeń. Zaakceptowana mała
@@ -106,14 +111,33 @@ Całka to `d*sum(c[n]/(n+1))`, n=0..80; części rzeczywistą i urojoną
 sumuje math.fsum. Kierunek jest obliczany bezpośrednio przez sin/cos
 kąta względnego, nie przez numeryczne różniczkowanie położenia.
 
-Zakres numeryczny jest jawnie ograniczony:
-`|k0*L| + |(k1-k0)*L/2| <= 1 rad`. Jest to ograniczenie algorytmu,
-**nie tolerancja walidacji danych**. Wszystkie przygotowane klotoidy
-mieszczą się w nim (maksymalnie 0.3 rad). Przy tak małych argumentach
-80 wyrazów zapewnia zapas względem float64 bez odejmowania bliskich
-wartości Fresnela. Test niemal prostej klotoidy o R=1e16 m kontroluje
-zachowanie bardzo małych odchyłek poprzecznych. Zmiana krzywizny zerowa
-w float64 lub niefinitywna jest jawnie odrzucana.
+Ograniczenie `|a|+|b| <= 1 rad` dotyczy obecnie pojedynczego podprzedziału,
+a nie całego źródłowego elementu. Dla wcześniejszego zakresu pozostawiono
+identyczną ścieżkę obliczeń. Większy argument powoduje podział samej całki
+na równe podprzedziały; ich liczba n jest potęgą dwóch. Dla x0=i/n:
+
+```
+theta0 = a*x0 + b*x0²
+A = (a+2*b*x0)/n
+B = b/n²
+```
+
+Dobieramy n tak, aby `max(|a|,|a+2*b|)/n + |b|/n² <= 1`, co ogranicza
+`|A|+|B|` każdego podprzedziału. Całkę lokalną obracamy o theta0 i sumujemy
+składowe przez fsum. To numeryczna ewaluacja tej samej definicji klotoidy:
+nie tworzymy nowych elementów osi, cięciw ani polilinii.
+
+Obowiązuje limit pracy 4096 podprzedziałów. Jego przekroczenie lub argumenty
+nieskończone dają jawny błąd, bez obniżenia dokładności. Nie zwiększono tolerancji
+XY, długości ani kilometrażu. Test niemal prostej klotoidy o R=1e16 m nadal
+kontroluje małe odchyłki bez odejmowania bliskich wartości Fresnela. Zmiana
+krzywizny zerowa w float64 lub niefinitywna jest nadal odrzucana.
+
+W JD1/JD2 źródłowe klotoidy wyjściowe mają wcześniejszą miarę argumentu
+1.25, 1.5 i 1.125; JD13 Civil — 1.125. Po poprawce przechodzą bez zmiany
+punktów i parametrów. Nowe niezależne wzorce Decimal i wyciągi źródłowe są
+w [clothoids_extended](../tests/data/cross_sections/clothoids_extended/README.md).
+Starszych wzorców i ich hashy nie zmieniono.
 
 ## Walidacja i ograniczenia
 
@@ -144,7 +168,7 @@ przecięć z TIN, pól, objętości, raportów, GUI ani nowych trybów CLI.
 ## Styki, charakterystyczne punkty i PI
 
 Stosowane są dotychczasowe zasady: punkt z End segmentu dochodzącego,
-kierunek z normalize(u_in_end+u_out_start), normalna w lewo. Ciągłe
+kierunek z normalize(u_in_end+u_out_start), normalna w prawo. Ciągłe
 styczne dają kierunek geometryczny, załamanie dwusieczną, a niejednoznaczny
 nawrót błąd. Testy obejmują prosta–klotoida, klotoida–łuk, łuk–klotoida,
 klotoida–prosta, cw i ccw, bez zmiany tolerancji dwusiecznej.

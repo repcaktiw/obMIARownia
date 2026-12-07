@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:LandXML xmlns:ns0="http://www.landxml.org/schema/LandXML-1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.landxml.org/schema/LandXML-1.1 http://www.landxml.org/schema/landxml-1.1/LandXML-1.1.xsd" version="1.1" date="2026-12-05" time="20:04:39"><ns0:Units>
+    <ns0:Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="HPA" />
+  </ns0:Units>
+  <ns0:Alignments><ns0:Alignment name="JD2-spiral-3" staStart="43.1252654" length="30.0000000"><ns0:CoordGeom><ns0:Spiral length="30.0000000" radiusEnd="INF" radiusStart="30.0000000" rot="cw" spiType="clothoid" dirStart="2.040022198" dirEnd="2.540022198" staStart="43.1252654" constant="30.0000000" theta="0.500000000" totalY="4.9114221" totalX="29.2586311" tanLong="20.2683331" tanShort="10.2443899">
+          <ns0:Start name="PG135" code="KŁK">
+              5771153.696065 5503823.951373 0.000000
+          </ns0:Start>
+          <ns0:PI name="PG136" code="PI">
+              5771149.063593 5503833.088535 0.000000
+          </ns0:PI>
+          <ns0:End name="PG137" code="PKPwy">
+              5771132.353410 5503844.559154 0.000000
+          </ns0:End>
+          <ns0:Feature code="Spiral">
+            <ns0:Property label="style" value="Default" />
+          </ns0:Feature>
+        </ns0:Spiral>
+        </ns0:CoordGeom></ns0:Alignment></ns0:Alignments></ns0:LandXML>
