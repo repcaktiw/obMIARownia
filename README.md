@@ -20,7 +20,8 @@ wyznacza zamknięte obszary i pola wykopu/nasypu, z oznaczeniem mostków przez
 potwierdzone dziury i zachowaniem rozłącznych części. Skraje odniesienia są
 ekstrapolowane do granic pomiaru po spadku skrajnych dostępnych odcinków,
 z osobnym pochodzeniem geometrii i diagnostyką. Bilans tabeli to nasyp minus wykop.
-GUI przekrojów korzysta już z tych API; eksport DXF i raporty robót ziemnych pozostają na późniejszy etap.
+GUI przekrojów korzysta z tych API i umożliwia [eksport DXF 2007](docs/EKSPORT_DXF.md)
+do osobnych plików 2D i 3D. Raporty robót ziemnych pozostają na późniejszy etap.
 
 [Proces obliczeń robót ziemnych](docs/PROCES_ROBOT_ZIEMNYCH.md) łączy już te
 etapy w jednym API `run_earthworks`: od osi i kilometrażu przekrojów do tabeli i bilansu.

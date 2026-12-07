@@ -10,8 +10,8 @@ Uruchom źródła istniejącym środowiskiem projektu:
 .venv-obmiarownia/Scripts/python.exe -m obmiarownia
 ```
 
-Instalację środowiska opisuje [ZALEZNOSCI.md](ZALEZNOSCI.md). Nie dodano
-zależności: GUI korzysta z istniejących CustomTkinter, ttk, Matplotlib i Tcl/Tk.
+Instalację środowiska opisuje [ZALEZNOSCI.md](ZALEZNOSCI.md). GUI korzysta
+z CustomTkinter, ttk, Matplotlib i Tcl/Tk; eksport DXF dodatkowo z ezdxf.
 Istniejącego pliku EXE nie przebudowano w tym etapie.
 
 1. Domyślny moduł **Różnica modeli** zachowuje dotychczasowe tryby A/B/C,
@@ -155,8 +155,10 @@ Panel danych jest przewijany i można go ukryć, co zwiększa miejsce na
 tabelę/wykres w oknie 860×680. Przy bardzo dużej liczbie przekrojów koszt
 tworzenia wierszy i rysowania w wątku Tk nie został zmierzony; brak stronicowania.
 
+Przycisk **Eksport DXF…** zapisuje wszystkie przekroje kompletnego wyniku do
+osobnych plików 2D i 3D. [Układ, warstwy i ograniczenia](EKSPORT_DXF.md).
 Nie dodano zakładki planu, edytora przekrojów, zapisu sesji ani eksportu
-DXF/Excel/PDF dla przekrojów. Nie ma nieaktywnych przycisków tych eksportów.
+Excel/PDF dla przekrojów. Nie ma nieaktywnych przycisków tych eksportów.
 Eksporty dotychczasowego modułu pozostają dostępne po powrocie do Różnicy modeli.
 
 ## Testy i odtwarzalne QA

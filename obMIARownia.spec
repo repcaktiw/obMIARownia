@@ -23,7 +23,7 @@ datas += [(str(root/'obmiarownia/assets'),'obmiarownia/assets')]
 for package in ['numpy', 'shapely', 'customtkinter', 'matplotlib', 'reportlab',
                 'Pillow', 'defusedxml', 'darkdetect', 'packaging', 'contourpy',
                 'cycler', 'fonttools', 'kiwisolver', 'pyparsing', 'python-dateutil',
-                'charset-normalizer', 'tzdata', 'pyproj', 'certifi']:
+                'charset-normalizer', 'tzdata', 'pyproj', 'certifi', 'ezdxf', 'typing_extensions']:
     datas += copy_metadata(package)
     dist = distribution(package)
     for file in dist.files or []:

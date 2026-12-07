@@ -12,14 +12,19 @@ Nie dodano menedżera zależności ani równoległych list w extras.
 
 | Plik | Przeznaczenie |
 |---|---|
-| `requirements.txt` | Wyłącznie aplikacja: NumPy, Shapely, CustomTkinter, Matplotlib, ReportLab, defusedxml, Pillow, pyproj |
+| `requirements.txt` | Wyłącznie aplikacja: NumPy, Shapely, CustomTkinter, Matplotlib, ReportLab, defusedxml, Pillow, pyproj, ezdxf |
 | `requirements-test.txt` | Profil aplikacji oraz pytest, pypdf i PyInstaller wymagany przez testy zasobów Windows |
 | `requirements-build.txt` | Profil testowy, setuptools jako backend dystrybucji Python oraz jawne pefile dla kontroli EXE na Windows |
 | `requirements-lock.txt` | Wspólne ograniczenia wersji bezpośrednich i pośrednich; wybór instalowanych pakietów należy do profilu |
 
 `pyproject.toml` nadal odczytuje zależności z `requirements.txt`, dlatego
 instalowany pakiet nie wymaga pytest, pypdf ani PyInstallera. Wersja aplikacji
-pozostaje w jednym miejscu. Nie zmieniono żadnej wersji zależności.
+pozostaje w jednym miejscu. W etapie DXF dodano ezdxf 1.4.5 i pośrednie
+typing_extensions 4.16.0 do ograniczeń. Pozostałe wersje zachowano.
+Instalacja uzupełniająca istniejącego środowiska: `python -m pip install
+-c requirements-lock.txt -r requirements.txt`. Zależność DXF nie wymaga
+AutoCAD/TrueView ani dodatkowego menedżera pakietów. Metadane i licencje obu
+nowych bibliotek dodano do spec PyInstaller; EXE nie przebudowano w tym etapie.
 
 PyInstaller występuje w profilu testowym celowo:
 `tests/test_branding.py` wywołuje `tools.windows_version.windows_version_info`,

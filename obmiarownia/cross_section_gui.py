@@ -1,7 +1,7 @@
 """First working cross-section UI, hosted by the existing application worker."""
 from pathlib import Path
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
 from matplotlib.figure import Figure
@@ -91,6 +91,8 @@ class CrossSectionPanel(ctk.CTkFrame):
         self.workspace.grid_rowconfigure(3,weight=1)
         self.toggle_button = app.button(self.workspace,'Ukryj dane',self.toggle_form,width=100)
         self.toggle_button.grid(row=0,column=0,sticky='w',padx=10,pady=6)
+        self.export_button = app.button(self.workspace,'Eksport DXF…',self.export_dxf,width=140)
+        self.export_button.grid(row=0,column=0,sticky='e',padx=10,pady=6)
         self.summary = app.label(self.workspace,'Wybierz oś i modele, następnie sprawdź dane.',
                                  wraplength=720,justify='left',anchor='w')
         self.summary.grid(row=1,column=0,sticky='ew',padx=10,pady=4)
@@ -315,6 +317,29 @@ class CrossSectionPanel(ctk.CTkFrame):
             else: self.app.status.configure(text='Odrzucono nieaktualny wynik — ustawienia zmienione')
         self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',prepared.calculate,done,on_error=self.failed)
 
+    def export_dxf(self,path=None,*,overwrite=False):
+        from .dxf_export import export_paths,export_sections_dxf
+        run = self.ui_state.run
+        if self.app.busy or run is None or not run.complete: return
+        if path is None:
+            source=run.measurement_model.source or self.paths.get('measurement') or 'pomiar'
+            initial=Path(source).stem+'_przekroje_2D.dxf'
+            path = filedialog.asksaveasfilename(parent=self.app,title='Eksport: przekroje 2D i profile 3D',
+                initialfile=initial,
+                defaultextension='.dxf',filetypes=[('DXF','*.dxf')])
+            if not path: return
+            existing = [str(p) for p in export_paths(path) if p.exists()]
+            if existing:
+                if not messagebox.askyesno('Zastąpić pliki DXF?', '\n'.join(existing),parent=self.app): return
+                overwrite = True
+        def done(result):
+            self.app.status.configure(text=f'Zapisano {len(result.section_indices)} przekrojów — DXF 2D i 3D')
+            self.app.set_text(self.details,f'Zapisano DXF 2007 w metrach:\n{result.path_2d}\n{result.path_3d}\n'
+                '2D: wspólne ramki 1:1, domiar / rzędna, kolejność od góry. '
+                '3D: rzeczywiste E/N/H pobrania; stan z chwili eksportu.\n'+'\n'.join(result.warnings))
+        self.app.start_job('Zapisywanie plików DXF 2D i 3D…',
+            lambda:export_sections_dxf(run,path,overwrite=overwrite),done,on_error=self.failed)
+
     def show_result(self):
         run = self.ui_state.run
         for tree in (self.tree,self.warning_tree): tree.delete(*tree.get_children())
@@ -458,6 +483,8 @@ class CrossSectionPanel(ctk.CTkFrame):
         self.app.status.configure(text='Błąd danych lub obliczeń — zobacz komunikat')
 
     def refresh(self,busy):
+        run = self.ui_state.run
+        self.export_button.configure(state='normal' if not busy and run is not None and run.complete else 'disabled')
         for widget in self.controls: widget.configure(state='disabled' if busy else 'normal')
         for role,menu in self.menus.items(): menu.configure(state='normal' if not busy and role in self.choices else 'disabled')
         self.check_button.configure(state='normal' if not busy and all(self.paths.values()) else 'disabled')

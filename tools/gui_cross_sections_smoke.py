@@ -99,6 +99,12 @@ def main():
         assert abs(run.table.total_fill_volume-90000) < .01
         assert panel.total_values[1].cget('text') == '90 000,000'
         assert panel.total_values[2].cget('text') == '+90 000,000'
+        assert panel.export_button.cget('state') == 'normal'
+        panel.export_dxf(OUT/'synt1_export',overwrite=True);wait(app)
+        import ezdxf
+        assert ezdxf.readfile(OUT/'synt1_export_przekroje_2D.dxf').dxfversion=='AC1021'
+        assert ezdxf.readfile(OUT/'synt1_export_profile_3D.dxf').units==6
+        assert panel.ui_state.run is run
         assert all('Informacje źródłowe' not in panel.tree.item(str(i),'values')[-1] for i in range(len(run.sections)))
         panel.tabs.set('Tabela')
         capture(app,OUT/'synt1_table.png')
@@ -129,6 +135,7 @@ def main():
         panel.variables['step'].set('-1')
         assert panel.ui_state.run is None and not panel.tree.get_children()
         assert panel.calculate_button.cget('state') == 'disabled'
+        assert panel.export_button.cget('state') == 'disabled'
         panel.prepare(); wait(app)
         assert panel.ui_state.prepared is None and 'Krok' in panel.summary.cget('text')
         panel.variables['step'].set('250')
@@ -164,6 +171,9 @@ def main():
         assert long_axis in panel.labels['axis'].cget('text')
         assert incomplete.sections[0].comparison.fill_area == 100
         assert incomplete.table is None and incomplete.issues[0].station == 25
+        assert panel.export_button.cget('state') == 'disabled'
+        panel.export_dxf(OUT/'incomplete_export')
+        assert not (OUT/'incomplete_export_przekroje_2D.dxf').exists()
         panel.select(1)
         assert 'BRAK KOMPLETNEJ TABELI' in panel.summary.cget('text')
         assert panel.tree.item('0','values')[3:8] == ('—',)*5
@@ -270,6 +280,8 @@ def main():
                 screenshot_run=compute(app)
                 assert len(screenshot_run.sections)==7
                 assert screenshot_run.sections[-1].station==112.0830532
+                panel.export_dxf(OUT/'JD3a_export',overwrite=True);wait(app)
+                assert ezdxf.readfile(OUT/'JD3a_export_profile_3D.dxf').audit().errors==[]
                 assert panel.tree.item('6','values')[0]=='0+112.08'
                 panel.select(4)
                 assert panel.ui_state.section.station==80
