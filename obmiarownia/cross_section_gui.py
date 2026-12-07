@@ -9,15 +9,18 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 from . import alignment, landxml
 from .cross_section_ui import (
-    SectionRequest, SectionUIState, prepare_sections, table_values, section_status, diagnostic_summary,
+    SectionRequest, SectionUIState, table_values, section_status, diagnostic_summary,
     diagnostic_groups, source_summary, format_volume,
     BoundaryInput, MODE_LABELS, mode_value, format_chainage, user_message,
 )
 from .cross_section_view import draw_section,legend_items,scale_description
 from .gui import PANEL, AUX, TEXT, ACCENT, WARNING
+from .project_gui import ProjectPanelMixin
+from .project_session import prepare_project, calculate_project
+from .earthworks_snapshot import EarthworksSnapshot
 
 
-class CrossSectionPanel(ctk.CTkFrame):
+class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def __init__(self, app):
         super().__init__(app, fg_color='transparent')
         self.app = app
@@ -34,9 +37,10 @@ class CrossSectionPanel(ctk.CTkFrame):
             [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('t_min',''),('t_max','')]}
         self.vertices = tk.BooleanVar(value=False)
         self.grid_columnconfigure(1, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        # Row 0 is reserved for project controls; only content expands.
+        self.grid_rowconfigure(1, weight=1)
         self.form = ctk.CTkScrollableFrame(self,width=255,fg_color=PANEL,label_text='DANE PRZEKROJÓW')
-        self.form.grid(row=0,column=0,sticky='nsew',padx=(0,10))
+        self.form.grid(row=1,column=0,sticky='nsew',padx=(0,10))
         self.form.grid_columnconfigure(0,weight=1)
         self.labels, self.menus = {}, {}
         row = 0
@@ -86,7 +90,7 @@ class CrossSectionPanel(ctk.CTkFrame):
         app.label(self.form,'Puste granice domiaru: rzeczywisty zasięg pomiaru.\nModele i oś muszą mieć zgodny układ\ni jednostki w metrach.',
                   wraplength=230,justify='left',font=ctk.CTkFont(size=11)).grid(row=row,column=0,padx=8,pady=12)
         self.workspace = ctk.CTkFrame(self,fg_color=PANEL)
-        self.workspace.grid(row=0,column=1,sticky='nsew')
+        self.workspace.grid(row=1,column=1,sticky='nsew')
         self.workspace.grid_columnconfigure(0,weight=1)
         self.workspace.grid_rowconfigure(3,weight=1)
         self.toggle_button = app.button(self.workspace,'Ukryj dane',self.toggle_form,width=100)
@@ -166,6 +170,7 @@ class CrossSectionPanel(ctk.CTkFrame):
         for key,var in self.variables.items():
             var.trace_add('write',lambda *_,k=key:self.setting_changed(k))
         self.vertices.trace_add('write',lambda *_:self.invalidate())
+        self.init_project_controls()
         self.apply_theme()
         self.clear_results()
 
@@ -190,8 +195,8 @@ class CrossSectionPanel(ctk.CTkFrame):
 
     def toggle_form(self):
         self.form_visible = not self.form_visible
-        if self.form_visible: self.form.grid()
-        else: self.form.grid_remove()
+        if self.form_visible: self.form.grid(row=1,column=0,sticky='nsew',padx=(0,10))
+        else: self.form.grid_forget()
         self.toggle_button.configure(text='Ukryj dane' if self.form_visible else 'Pokaż dane')
 
     def resize_summary(self,event):
@@ -206,8 +211,11 @@ class CrossSectionPanel(ctk.CTkFrame):
 
     def invalidate(self):
         if self.updating: return
+        self.project.changed()
         self.ui_state.invalidate()
+        self.prepared_context = None
         self.clear_results()
+        self.project_caption()
         self.app.refresh()
 
     def setting_changed(self,key):
@@ -285,13 +293,19 @@ class CrossSectionPanel(ctk.CTkFrame):
             self.failed(exc)
             return
         revision = self.ui_state.revision
+        self.project.changed()
+        self.project_caption()
         self.ui_state.prepared = None
         self.ui_state.run = self.ui_state.selected = None
         self.clear_results()
-        def done(value):
+        token = self.project.token
+        def done(payload):
+            if token != self.project.token:return
+            value,context,paths = payload
             if not self.ui_state.set_prepared(value,revision):
                 self.app.status.configure(text='Odrzucono nieaktualne sprawdzenie danych — ustawienia zmienione')
                 return
+            self.prepared_context,self.prepared_paths = context,paths
             self.updating = True
             for key,source in [('start',value.axis.info.station_start),('end',value.axis.station_end)]:
                 self.boundaries[key].accept(source,value.settings[key])
@@ -304,23 +318,32 @@ class CrossSectionPanel(ctk.CTkFrame):
                 f'Odniesienie: {value.reference.name}\nJednostki: metry. Upewnij się, że dane mają zgodny CRS i datum wysokościowe.\n'
                 'Początek/koniec włączone. Brak automatycznego wyboru niwelety.')
             self.app.status.configure(text='Dane sprawdzone — można obliczać przekroje')
-        self.app.start_job('Sprawdzanie osi, ustawień i obu TIN…',lambda:prepare_sections(request),done,on_error=self.failed)
+        self.app.start_job('Sprawdzanie osi, ustawień i obu TIN…',lambda:prepare_project(request),done,on_error=self.failed)
 
     def calculate(self):
         if self.app.busy or self.ui_state.prepared is None: return
+        if self.project.loaded is not None:
+            if not messagebox.askyesno('Nowy wynik przekrojów',
+                'Nowe obliczenie utworzy osobny, niezapisany projekt. Dotychczasowy plik i jego załączniki pozostaną bez zmian. Kontynuować?',parent=self.app):return
         prepared,revision = self.ui_state.prepared,self.ui_state.revision
+        token = self.project.token
         self.ui_state.run = self.ui_state.selected = None
         self.clear_results()
         self.summary.configure(text='Obliczenia w toku — wyniki pojawią się po zakończeniu.')
-        def done(value):
-            if self.ui_state.set_result(value,revision): self.show_result()
+        def done(payload):
+            value,snapshot = payload
+            if token != self.project.token:return
+            if self.ui_state.set_result(value,revision):
+                self.project.calculated(snapshot,self.prepared_paths,token)
+                self.show_result();self.project_caption()
             else: self.app.status.configure(text='Odrzucono nieaktualny wynik — ustawienia zmienione')
-        self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',prepared.calculate,done,on_error=self.failed)
+        context = self.prepared_context
+        self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',lambda:calculate_project(prepared,context),done,on_error=self.failed)
 
     def export_dxf(self,path=None,*,overwrite=False):
         from .dxf_export import export_paths,export_sections_dxf
         run = self.ui_state.run
-        if self.app.busy or run is None or not run.complete: return
+        if self.app.busy or run is None or not run.complete or isinstance(run,EarthworksSnapshot): return
         if path is None:
             source=run.measurement_model.source or self.paths.get('measurement') or 'pomiar'
             initial=Path(source).stem+'_przekroje_2D.dxf'
@@ -353,7 +376,7 @@ class CrossSectionPanel(ctk.CTkFrame):
         else:
             first = next((s for s in run.sections if s.issues),None)
             reason = (f'Przekrój {format_chainage(first.station)}: {diagnostic_summary(first.diagnostics)}' if first
-                      else user_message(run.issues[0].message))
+                      else user_message(run.issues[0].message) if run.issues else 'Brak kompletnej tabeli w zapisanym wyniku')
             text = 'BRAK KOMPLETNEJ TABELI — pola częściowe. '+reason+'. Szczegóły: Diagnostyka.'
         self.set_totals(run.table)
         self.summary.configure(text=text,text_color=TEXT if run.complete else WARNING)
@@ -432,6 +455,9 @@ class CrossSectionPanel(ctk.CTkFrame):
                         lines.append(f'\nWszystkie komunikaty odcinka kończącego się przy kilometrażu {format_chainage(run.table.rows[ri].station)}:')
                         lines.extend(f'Kilometraż dokładny: {s!r} m | {code} [×{count}]: {user_message(msg)}' for s,code,msg,count in
                                      diagnostic_groups(run.table.rows[ri].interval.diagnostics))
+        if self.project.loaded:
+            from .project_session import source_description
+            lines[:0] = ['PROJEKT PRZEKROJÓW: '+str(self.project.path),source_description(self.project.loaded),'']
         self.app.set_text(self.details,'\n'.join(lines))
 
     def navigate(self,delta):
@@ -484,9 +510,11 @@ class CrossSectionPanel(ctk.CTkFrame):
 
     def refresh(self,busy):
         run = self.ui_state.run
-        self.export_button.configure(state='normal' if not busy and run is not None and run.complete else 'disabled')
+        self.export_button.configure(state='normal' if not busy and run is not None and run.complete and not isinstance(run,EarthworksSnapshot) else 'disabled')
+        for i,button in enumerate(self.project_buttons):
+            button.configure(state='normal' if not busy and (i < 2 or self.project.can_save) else 'disabled')
         for widget in self.controls: widget.configure(state='disabled' if busy else 'normal')
-        for role,menu in self.menus.items(): menu.configure(state='normal' if not busy and role in self.choices else 'disabled')
+        for role,menu in self.menus.items(): menu.configure(state='normal' if not busy and role in self.choices and self.paths[role] else 'disabled')
         self.check_button.configure(state='normal' if not busy and all(self.paths.values()) else 'disabled')
         self.calculate_button.configure(state='normal' if not busy and self.ui_state.prepared else 'disabled')
         index = self.ui_state.selected

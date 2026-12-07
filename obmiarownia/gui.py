@@ -69,7 +69,8 @@ class App(ctk.CTk):
         from .cross_section_gui import CrossSectionPanel
         self.cross_panel = CrossSectionPanel(self)
         self.level.trace_add('write', lambda *_: self.invalidate())
-        self.bind('<Configure>', self.on_resize)
+        # Preserve CTk's own dimension tracking, used when DPI changes.
+        self.bind('<Configure>', self.on_resize, add='+')
         self.protocol('WM_DELETE_WINDOW', self.close)
         self.after(80, self.drain)
         self.refresh()
@@ -507,10 +508,14 @@ class App(ctk.CTk):
         self.title(f'{APP_NAME} {__version__} | {name}')
         for widget in (self.body,self.cross_panel,self.calc_button,self.pdf_button,self.xml_button,
                        self.cross_panel.check_button,self.cross_panel.calculate_button):
-            widget.grid_remove()
+            # Clear CTk's saved geometry too: grid_remove leaves it eligible
+            # for automatic remapping on a later DPI/scaling notification.
+            widget.grid_forget()
         if name == 'Różnica modeli':
-            self.body.grid()
-            for widget in (self.calc_button,self.pdf_button,self.xml_button): widget.grid()
+            self.body.grid(row=2,column=0,sticky='nsew',padx=14)
+            self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=12)
+            self.pdf_button.grid(row=0,column=2,rowspan=2,padx=6)
+            self.xml_button.grid(row=0,column=3,rowspan=2,padx=(6,16))
         else:
             self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=14)
             self.cross_panel.apply_theme()
@@ -632,6 +637,12 @@ class App(ctk.CTk):
             'Dokumentacja metod, ograniczeń i walidacji znajduje się w README.md oraz docs/ARCHITEKTURA.md.',parent=self)
 
     def close(self):
+        if hasattr(self,'cross_panel') and self.cross_panel.project.dirty:
+            self.cross_panel.guard_project(self.close_after_project)
+            return
+        self.close_after_project()
+
+    def close_after_project(self):
         if self.busy and not messagebox.askyesno('Operacja w toku','Trwa operacja. Zamknąć okno? Proces zakończy się po zakończeniu bieżącego zadania.',parent=self):
             return
         self.pool.shutdown(wait=False,cancel_futures=True)

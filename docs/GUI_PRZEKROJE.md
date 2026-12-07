@@ -157,7 +157,9 @@ tworzenia wierszy i rysowania w wątku Tk nie został zmierzony; brak stronicowa
 
 Przycisk **Eksport DXF…** zapisuje wszystkie przekroje kompletnego wyniku do
 osobnych plików 2D i 3D. [Układ, warstwy i ograniczenia](EKSPORT_DXF.md).
-Nie dodano zakładki planu, edytora przekrojów, zapisu sesji ani eksportu
+Pasek nad modułem umożliwia [zapis i otwarcie projektu `.obmiar`](PROJEKT_GUI.md),
+także przeglądanie wyników bez XML oraz ochronę niezapisanych zmian.
+Nie dodano zakładki planu, edytora przekrojów ani eksportu
 Excel/PDF dla przekrojów. Nie ma nieaktywnych przycisków tych eksportów.
 Eksporty dotychczasowego modułu pozostają dostępne po powrocie do Różnicy modeli.
 

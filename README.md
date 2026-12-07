@@ -23,6 +23,13 @@ z osobnym pochodzeniem geometrii i diagnostyką. Bilans tabeli to nasyp minus wy
 GUI przekrojów korzysta z tych API i umożliwia [eksport DXF 2007](docs/EKSPORT_DXF.md)
 do osobnych plików 2D i 3D. Raporty robót ziemnych pozostają na późniejszy etap.
 
+[Model snapshotu przekrojów](docs/SNAPSHOT_PRZEKROJOW.md) zachowuje wyniki,
+geometrię i diagnostykę bez Mesh i ponownego odczytu XML. To pierwszy etap
+formatu `.obmiar`. Osobne [API zapisu i odczytu projektu](docs/FORMAT_OBMIAR.md)
+obsługuje wersjonowany ZIP/JSON i opcjonalne kopie XML/CAD.
+[GUI projektu przekrojów](docs/PROJEKT_GUI.md) umożliwia zapis, „Zapisz jako”
+i otwarcie wyniku bez XML. Import DXF i rewizje pozostają na późniejszy etap.
+
 [Proces obliczeń robót ziemnych](docs/PROCES_ROBOT_ZIEMNYCH.md) łączy już te
 etapy w jednym API `run_earthworks`: od osi i kilometrażu przekrojów do tabeli i bilansu.
 Zachowuje geometrię i diagnostykę wszystkich przekrojów; niepełne porównanie
