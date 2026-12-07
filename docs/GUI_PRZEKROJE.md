@@ -11,8 +11,10 @@ Uruchom źródła istniejącym środowiskiem projektu:
 ```
 
 Instalację środowiska opisuje [ZALEZNOSCI.md](ZALEZNOSCI.md). GUI korzysta
-z CustomTkinter, ttk, Matplotlib i Tcl/Tk; eksport DXF dodatkowo z ezdxf.
-Istniejącego pliku EXE nie przebudowano w tym etapie.
+z CustomTkinter, ttk, Matplotlib i Tcl/Tk; eksport DXF dodatkowo z ezdxf,
+a raport XLSX z openpyxl. [Raporty PDF i XLSX](RAPORT_ROBOT_ZIEMNYCH.md)
+są dostępne również po otwarciu `.obmiar` bez źródeł. Kontrolny build onedir
+raportów znajduje się w `output/report-build`.
 
 1. Domyślny moduł **Różnica modeli** zachowuje dotychczasowe tryby A/B/C,
    analizę, zgody na ekstrapolację, widok TIN, PDF i zapis LandXML. Nie wymaga osi.
@@ -38,6 +40,9 @@ Istniejącego pliku EXE nie przebudowano w tym etapie.
 6. Wybierz wiersz tabeli. Zakładka **Przekrój** pokazuje dokładnie ten sam
    indeks wyniku; dwuklik w tabeli otwiera tę zakładkę. Przyciski poprzedni/
    następny przesuwają wybór według kolejności kilometrażu.
+7. **Raport PDF…** lub **Raport XLSX…** nad tabelą pozwala wybrać plik
+   docelowy. Raport zawiera tabelę i sumy do dwóch miejsc po przecinku.
+   Brak wyniku pozostaje pusty / oznaczony `—`, bez przeliczania odcinków.
 
 Przykład kontrolny synt1: oś `tests/data/cross_sections/alignments/droga_Synt1.xml`,
 pomiar `tin_profiles/synt1_102.xml`, odniesienie `tin_profiles/synt1_odniesienie.xml`
@@ -159,8 +164,9 @@ Przycisk **Eksport DXF…** zapisuje wszystkie przekroje kompletnego wyniku do
 osobnych plików 2D i 3D. [Układ, warstwy i ograniczenia](EKSPORT_DXF.md).
 Pasek nad modułem umożliwia [zapis i otwarcie projektu `.obmiar`](PROJEKT_GUI.md),
 także przeglądanie wyników bez XML oraz ochronę niezapisanych zmian.
-Nie dodano zakładki planu, edytora przekrojów ani eksportu
-Excel/PDF dla przekrojów. Nie ma nieaktywnych przycisków tych eksportów.
+Przyciski **Raport PDF…** i **Raport XLSX…** eksportują bieżący wynik lub
+otwarty snapshot, także bez źródłowych XML. [Zasady raportowania](RAPORT_ROBOT_ZIEMNYCH.md).
+Nie dodano zakładki planu ani edytora przekrojów.
 Eksporty dotychczasowego modułu pozostają dostępne po powrocie do Różnicy modeli.
 
 ## Testy i odtwarzalne QA

@@ -23,11 +23,12 @@ datas += [(str(root/'obmiarownia/assets'),'obmiarownia/assets')]
 for package in ['numpy', 'shapely', 'customtkinter', 'matplotlib', 'reportlab',
                 'Pillow', 'defusedxml', 'darkdetect', 'packaging', 'contourpy',
                 'cycler', 'fonttools', 'kiwisolver', 'pyparsing', 'python-dateutil',
-                'charset-normalizer', 'tzdata', 'pyproj', 'certifi', 'ezdxf', 'typing_extensions']:
+                'charset-normalizer', 'tzdata', 'pyproj', 'certifi', 'ezdxf', 'typing_extensions',
+                'openpyxl', 'et-xmlfile']:
     datas += copy_metadata(package)
     dist = distribution(package)
     for file in dist.files or []:
-        if any(token in str(file).lower() for token in ['license', 'copying', 'notice']):
+        if any(token in str(file).lower() for token in ['license', 'licence', 'copying', 'notice']):
             path = Path(dist.locate_file(file))
             if path.is_file():
                 datas.append((str(path), 'third_party/' + package + '/' + str(file.parent)))

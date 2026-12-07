@@ -21,7 +21,9 @@ potwierdzone dziury i zachowaniem rozłącznych części. Skraje odniesienia są
 ekstrapolowane do granic pomiaru po spadku skrajnych dostępnych odcinków,
 z osobnym pochodzeniem geometrii i diagnostyką. Bilans tabeli to nasyp minus wykop.
 GUI przekrojów korzysta z tych API i umożliwia [eksport DXF 2007](docs/EKSPORT_DXF.md)
-do osobnych plików 2D i 3D. Raporty robót ziemnych pozostają na późniejszy etap.
+do osobnych plików 2D i 3D oraz [raporty PDF i XLSX](docs/RAPORT_ROBOT_ZIEMNYCH.md).
+Przyciski „Raport PDF…” i „Raport XLSX…” zapisują tabelę, metadane źródeł
+i sumy, również z otwartego projektu `.obmiar` bez źródłowych XML.
 
 [Model snapshotu przekrojów](docs/SNAPSHOT_PRZEKROJOW.md) zachowuje wyniki,
 geometrię i diagnostykę bez Mesh i ponownego odczytu XML. To pierwszy etap
@@ -39,7 +41,8 @@ pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
 [Instrukcja GUI przekrojów](docs/GUI_PRZEKROJE.md): wybór osi i powierzchni,
 ustawienia, sprawdzanie danych, tabela, wybór przekroju, wykres i diagnostyka.
 Moduły przełącza się w nagłówku, z zachowaniem ich stanu. Uruchom źródła
-przez `main.py` lub `python -m obmiarownia`; istniejącego EXE nie przebudowano.
+przez `main.py` lub `python -m obmiarownia`. Kontrolny build raportów (onedir)
+znajduje się w `output/report-build`; dystrybucja w `dist` wymaga przebudowania.
 
 ## Uruchomienie
 

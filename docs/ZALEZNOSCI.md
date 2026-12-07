@@ -1,5 +1,12 @@
 # Zależności i odtwarzanie środowisk obMIARowni
 
+Aktualizacja raportów robót ziemnych (07.12.2026): dodano wykonawcze
+`openpyxl==3.1.5` (MIT/Expat) oraz pośrednie `et-xmlfile==2.0.0` (MIT).
+Constraints przypinają obie wersje, spec pakuje metadane i licencje.
+PDF nadal korzysta z istniejącego ReportLab i fontów Matplotlib.
+Kontrolny build onedir wykonano w `output/report-build`; opis i weryfikacja:
+[RAPORT_ROBOT_ZIEMNYCH.md](RAPORT_ROBOT_ZIEMNYCH.md).
+
 Stan i weryfikacja: 05.12.2026, Windows 11 (10.0.26300), Python 3.13.7 x64.
 Repozytorium: `KW_obMIARownia`, gałąź `main`. Zachowano zastane
 niezacommitowane przemianowanie i nowe grafiki. Nie znaleziono `AGENTS.md`

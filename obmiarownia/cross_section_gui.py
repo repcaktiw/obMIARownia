@@ -95,8 +95,15 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.workspace.grid_rowconfigure(3,weight=1)
         self.toggle_button = app.button(self.workspace,'Ukryj dane',self.toggle_form,width=100)
         self.toggle_button.grid(row=0,column=0,sticky='w',padx=10,pady=6)
-        self.export_button = app.button(self.workspace,'Eksport DXF…',self.export_dxf,width=140)
-        self.export_button.grid(row=0,column=0,sticky='e',padx=10,pady=6)
+        self.export_bar = ctk.CTkFrame(self.workspace,fg_color='transparent')
+        self.export_bar.grid(row=0,column=0,sticky='e',padx=10,pady=6)
+        self.report_buttons = []
+        for column,kind in enumerate(('PDF','XLSX')):
+            button = app.button(self.export_bar,f'Raport {kind}…',lambda k=kind:self.export_report(k),width=112)
+            button.grid(row=0,column=column,padx=3)
+            self.report_buttons.append(button)
+        self.export_button = app.button(self.export_bar,'Eksport DXF…',self.export_dxf,width=112)
+        self.export_button.grid(row=0,column=2,padx=3)
         self.summary = app.label(self.workspace,'Wybierz oś i modele, następnie sprawdź dane.',
                                  wraplength=720,justify='left',anchor='w')
         self.summary.grid(row=1,column=0,sticky='ew',padx=10,pady=4)
@@ -340,6 +347,28 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         context = self.prepared_context
         self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',lambda:calculate_project(prepared,context),done,on_error=self.failed)
 
+    def export_report(self,kind,path=None,*,overwrite=False):
+        from .earthworks_report import build_report
+        from .earthworks_report_export import export_pdf,export_xlsx
+        if self.app.busy: return
+        try:
+            report = build_report(self.ui_state.run)
+            exporter = {'PDF':export_pdf,'XLSX':export_xlsx}[kind]
+        except (ValueError,KeyError) as error:
+            self.failed(error)
+            return
+        if path is None:
+            extension = '.'+kind.lower()
+            path = filedialog.asksaveasfilename(parent=self.app,title=f'Zapisz raport {kind}',
+                initialfile='roboty_ziemne'+extension,defaultextension=extension,
+                filetypes=[(kind,'*'+extension)])
+            if not path: return
+            overwrite = True  # native save dialog confirms replacement
+        def done(saved):
+            self.app.status.configure(text=f'Zapisano raport {kind}: {saved}')
+        self.app.start_job(f'Zapisywanie raportu {kind}…',
+            lambda:exporter(report,path,overwrite=overwrite),done,on_error=self.failed)
+
     def export_dxf(self,path=None,*,overwrite=False):
         from .dxf_export import export_paths,export_sections_dxf
         run = self.ui_state.run
@@ -510,6 +539,8 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def refresh(self,busy):
         run = self.ui_state.run
+        for button in self.report_buttons:
+            button.configure(state='normal' if not busy and run is not None and run.sections else 'disabled')
         self.export_button.configure(state='normal' if not busy and run is not None and run.complete and not isinstance(run,EarthworksSnapshot) else 'disabled')
         for i,button in enumerate(self.project_buttons):
             button.configure(state='normal' if not busy and (i < 2 or self.project.can_save) else 'disabled')
