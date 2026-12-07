@@ -41,7 +41,7 @@ def fixture(name):
 
 def compare(frame, row, *, xy=1e-8, direction=2e-10):
     for field in ('center_en', 'tangent_en', 'normal_en'):
-        assert getattr(frame, field) == pytest.approx(tuple(map(float, row[field])),
+        assert getattr(frame, field) == pytest.approx(tuple((-1 if field == 'normal_en' else 1)*float(v) for v in row[field]),
             abs=xy if field == 'center_en' else direction, rel=0)
     assert hypot(*frame.tangent_en) == pytest.approx(1, abs=1e-15, rel=0)
 
@@ -112,7 +112,7 @@ def test_line_spiral_arc_spiral_line_and_characteristic_reasons(tmp_path, rotati
     for station, heading in [(1000, 0), (1200, sign*.1), (1400, sign*.3), (1600, sign*.4)]:
         frame = locate_section(axis, station)
         assert frame.tangent_en == pytest.approx((cos(heading), sin(heading)), abs=1e-14, rel=0)
-        assert frame.normal_en == pytest.approx((-sin(heading), cos(heading)), abs=1e-14, rel=0)
+        assert frame.normal_en == pytest.approx((sin(heading), -cos(heading)), abs=1e-14, rel=0)
         assert len(frame.segment_indices) == 2
     marks = generate_stations(axis, 990, 1610, 200, include_vertices=True)
     assert [mark.value for mark in marks] == [990, 1000, 1200, 1400, 1600, 1610]

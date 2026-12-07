@@ -1,14 +1,14 @@
 # obMIARownia
 
-Lokalna aplikacja Windows do objętości hałd na trójkątnych powierzchniach LandXML. CustomTkinter, motywy jasny i ciemny, obliczenia niezależne od GUI. Jedyne źródło wersji: `obmiarownia/_version.py`; korzystają z niego pakiet Python, okno, pomoc i metadane pliku EXE. Wersję źródeł można sprawdzić przez `python main.py --version` lub `python -m obmiarownia --version`.
+Lokalna aplikacja Windows do różnicy modeli TIN i przekrojowych obliczeń robót ziemnych z LandXML. CustomTkinter, motywy jasny i ciemny, obliczenia niezależne od GUI. Jedyne źródło wersji: `obmiarownia/_version.py`; korzystają z niego pakiet Python, okno, pomoc i metadane pliku EXE. Wersję źródeł można sprawdzić przez `python main.py --version` lub `python -m obmiarownia --version`.
 
 Logo nagłówka (`logo.png`) i ikony (`app.png`, `app.ico`) znajdują się w `obmiarownia/assets`. Logo zachowuje proporcje 3:2 i białe tło źródła; osobna ikona ma przezroczystość. Plik ICO zawiera rozmiary od 16 do 256 px. Zasoby przygotowano poleceniem `python tools/prepare_branding.py "_INFO/Ikona obMIARownia.png" --logo "_INFO/Logo obMIARownia.png"`. Po podmianie grafik przebuduj EXE. Gotowe zasoby są częścią pakietu; budowanie nie wymaga prywatnego katalogu `_INFO`.
 
-obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Moduł hałd pozostaje dostępny; API przekrojów poprzecznych jest rozwijane etapami, bez kompletnego GUI. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
+obMIARownia jest niezależną kopią SaiyanPile, z własną wersją początkową 0.1.0. Dotychczasowy moduł hałd działa pod nazwą **Różnica modeli**; nowy moduł **Przekroje poprzeczne** ma pierwszą wersję GUI. Osobna tożsamość Windows to `obMIARownia.Desktop.Application`.
 
 Pierwszy etap robót ziemnych udostępnia w Pythonie katalog osi/profili LandXML
 oraz odczyt osi z prostych: [docs/OSIE_LANDXML.md](docs/OSIE_LANDXML.md).
-Kolejny etap dodaje [pikietowanie oraz położenie i orientację przekrojów](docs/PIKIETOWANIE.md)
+Kolejny etap dodaje [kilometraż oraz położenie i orientację przekrojów](docs/PIKIETOWANIE.md)
 na prostych, [poziomych łukach kołowych](docs/LUKI_KOLOWE.md)
 i [klotoidach](docs/KLOTOIDY.md), w tym pełny odczyt osi JD3a, DP1163F i DK29.
 Osobne API wyznacza już [profil wysokościowy pojedynczego przekroju z pojedynczym TIN](docs/PROFILE_TIN.md),
@@ -20,13 +20,18 @@ wyznacza zamknięte obszary i pola wykopu/nasypu, z oznaczeniem mostków przez
 potwierdzone dziury i zachowaniem rozłącznych części. Skraje odniesienia są
 ekstrapolowane do granic pomiaru po spadku skrajnych dostępnych odcinków,
 z osobnym pochodzeniem geometrii i diagnostyką. Bilans tabeli to nasyp minus wykop.
-Te API nie są jeszcze podłączone do GUI, eksportu DXF ani raportów robót ziemnych.
+GUI przekrojów korzysta już z tych API; eksport DXF i raporty robót ziemnych pozostają na późniejszy etap.
 
 [Proces obliczeń robót ziemnych](docs/PROCES_ROBOT_ZIEMNYCH.md) łączy już te
-etapy w jednym API `run_earthworks`: od osi i siatki pikiet do tabeli i bilansu.
+etapy w jednym API `run_earthworks`: od osi i kilometrażu przekrojów do tabeli i bilansu.
 Zachowuje geometrię i diagnostykę wszystkich przekrojów; niepełne porównanie
 blokuje tabelę bez pomijania przekrojów, gdy brakuje podpory spadku lub
 pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
+
+[Instrukcja GUI przekrojów](docs/GUI_PRZEKROJE.md): wybór osi i powierzchni,
+ustawienia, sprawdzanie danych, tabela, wybór przekroju, wykres i diagnostyka.
+Moduły przełącza się w nagłówku, z zachowaniem ich stanu. Uruchom źródła
+przez `main.py` lub `python -m obmiarownia`; istniejącego EXE nie przebudowano.
 
 ## Uruchomienie
 
@@ -42,7 +47,7 @@ python -m venv .venv-obmiarownia
 
 `python main.py` i `python -m obmiarownia` uruchamiają to samo GUI. Oba punkty wejścia obsługują `--version` oraz `--self-test <katalog>` (np. `python -m obmiarownia --self-test output/selftest_module`). Self-test jest częścią pakietu. Stare importy i polecenie `python -m saiyanpile` nie są obsługiwane.
 
-## Praca
+## Praca — Różnica modeli
 
 1. Wybierz tryb A (dwa TIN), B (TIN i rzędna) lub C (odniesienie z obwiedni).
 2. Otwórz plik góry, wybierz powierzchnię z listy. W A analogicznie wybierz dół. Możesz użyć dwóch powierzchni z jednego pliku.

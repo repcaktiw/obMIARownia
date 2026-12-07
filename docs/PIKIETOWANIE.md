@@ -39,7 +39,7 @@ for section in layout.sections:
 
 # Pojedyncza dowolna pikieta w zakresie osi, bez generowania siatki.
 frame = locate_section(axis, 50)
-# Punkt przekroju o dodatniej odchyłce 10 m w lewo:
+# Punkt przekroju o dodatnim domiarze 10 m w prawo:
 point_en = tuple(c + 10*n for c, n in zip(frame.center_en, frame.normal_en))
 ```
 
@@ -109,15 +109,15 @@ Spiral są jawnie odrzucane, bez przybliżania prostymi.
 ## Konwencja E,N i dwusieczna
 
 Dla prostej `u = (End-Start)/|End-Start|` w płaszczyźnie E,N, zgodnie
-ze wzrostem pikietażu. Dodatnia odchyłka poprzeczna t jest skierowana w lewo:
-`n = (-u_N, u_E)`, `P(t) = center_en + t*n`. Brak wysokości przekroju.
+ze wzrostem pikietażu. Dodatni domiar jest skierowany w prawo (ujemny w lewo):
+`n = (u_N, -u_E)`, `P(t) = center_en + t*n`. Brak wysokości przekroju.
 Wewnątrz prostej punkt osi to `Start + (s-staStart)*u` (odległość w metrach).
 Nie skaluje się odległości przez stosunek długości geometrycznej do deklarowanej.
 Na dokładnym końcu prostej zwracany jest jej zapisany punkt End. Zaakceptowana
 przez importer rozbieżność długości może więc dać zmianę położenia do 0.1 mm
 przy końcu; pozostaje widoczna w diagnostyce, bez poprawiania źródła.
 
-Na styku: `u = normalize(u_in + u_out)`, następnie `n = (-u_N, u_E)`.
+Na styku: `u = normalize(u_in + u_out)`, następnie `n = (u_N, -u_E)`.
 To dwusieczna stycznych zorientowana zgodnie ze wzrostem pikietażu.
 Proste współkierunkowe mają zwykły kierunek; przeciwne i numerycznie
 przeciwne (`|u_in+u_out| <= 1e-12`) powodują `StationingError`.
@@ -140,10 +140,11 @@ szczegóły metody, ograniczeń i analizy pikietażu: [KLOTOIDY.md](KLOTOIDY.md)
 Dla synt2 w pikiecie 100.318563 m:
 
 - środek E=5504788.577453018 m, N=5771032.744652024 m (koniec pierwszej prostej);
-- dodatnia normalna około (-0.0367118046000958, 0.9993258944923845);
+- dodatnia normalna około (0.0367118046000958, -0.9993258944923845);
 - źródłowy początek drugiej prostej pozostaje oddalony o około 8.064e-8 m.
 
-To ta sama zasada co w zabezpieczonym wzorcu etapu 2. Przekroje wewnątrz
+Środek i dwusieczna odpowiadają wzorcowi etapu 2; normalna ma przeciwny znak,
+ponieważ historyczny wzorzec przyjmował dodatni domiar w lewo. Przekroje wewnątrz
 drugiej prostej nadal korzystają z jej własnego Start. Drobna nieciągłość
 geometrii jest zachowana, a nie naprawiana.
 

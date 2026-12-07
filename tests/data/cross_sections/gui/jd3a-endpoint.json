@@ -1,0 +1,29 @@
+{
+  "method": "Independent raw XML coordinates, N/E reordered to E/N; Decimal precision 70; last Line Start/End unit tangent. All TIN vertices are strictly in the backward half-plane of the infinite perpendicular section line. Endpoint distance is the minimum over source triangle edges, with clamped Decimal projection, not distance to a vertex.",
+  "units": "m; E,N coordinates; no CRS transformation",
+  "sources_sha256": {
+    "real2/JD3a.xml": "ca83206b23e91d16f1b1623226a4dd237150c3c5b8918816b0feb48206a2f022",
+    "real2/real2_pomiarB.xml": "6b60451e80fb3102d138e29950445dd7c66660b05cd124d5acc36589f5933ecb"
+  },
+  "alignment": "JD3a",
+  "station": "112.0830532",
+  "endpoint_E_N": ["5506003.681997", "5771280.290016"],
+  "raw_tin_point_count": 45,
+  "closest_vertex_to_infinite_line_id": "6",
+  "raw_infinite_line_gap_m": "0.0000000964490751280422119323450808841040150382171569514260352911123225",
+  "raw_endpoint_to_TIN_distance_m": "0.0000001421127730010522665304836580643532280557066217981022465409878193295460",
+  "raw_nearest_edge_point_ids": ["10", "11"],
+  "last_line_declared_minus_coordinate_length_m": "0.00000035757403293898223537955343702437631566815792028438427681108206",
+  "engine_observations_not_independent_oracles": {
+    "endpoint_to_TIN_distance_m_float64_GEOS": "0.00000014202101711603005",
+    "infinite_line_distance_m_float64_GEOS": "0.00000009623008366286595",
+    "largest_signed_vertex_distance_m_float64": "-0.00000009594222407344922",
+    "side_tolerance_m": "0.000000001",
+    "status_at_endpoint": "no_intersection",
+    "candidate_faces_at_endpoint": 0,
+    "status_one_micrometre_before": "profile",
+    "status_half_micrometre_before": "profile",
+    "status_two_tenths_micrometre_before": "no_intersection"
+  },
+  "limitation": "The raw axis endpoint has 6 decimal places in metres; this is coordinate serialization resolution, not certified surveying accuracy. These nanometre-scale discrepancies establish the result for the stored geometry, not a physical survey gap. Import/chainage tolerances must not be substituted for TIN intersection tolerance. No source geometry or tolerance was modified."
+}

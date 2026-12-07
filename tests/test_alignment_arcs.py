@@ -57,7 +57,7 @@ def test_analytic_quarter_circle_endpoints_midpoint_and_directions(tmp_path, rot
         frame = locate_section(axis, -20+distance)
         assert frame.center_en == pytest.approx(position, abs=1e-12, rel=0)
         assert frame.tangent_en == pytest.approx(tangent, abs=1e-14, rel=0)
-        assert frame.normal_en == pytest.approx((-tangent[1], tangent[0]), abs=1e-14, rel=0)
+        assert frame.normal_en == pytest.approx((tangent[1], -tangent[0]), abs=1e-14, rel=0)
         assert hypot(*frame.normal_en) == pytest.approx(1, abs=1e-15)
     assert path.read_bytes() == source
 
@@ -85,8 +85,8 @@ def test_line_arc_line_continuous_tangents_and_coincident_reasons(tmp_path):
     axis = load_alignment(axis_file(tmp_path, geometry))
     start = locate_section(axis, 10)
     end = locate_section(axis, 10+QUARTER)
-    assert start.center_en == (10, 0) and start.normal_en == (-1, 0)
-    assert end.center_en == (0, 10) and end.normal_en == (0, -1)
+    assert start.center_en == (10, 0) and start.normal_en == (1, 0)
+    assert end.center_en == (0, 10) and end.normal_en == (0, 1)
     assert start.segment_indices == (0, 1) and end.segment_indices == (1, 2)
     marks = generate_stations(axis, 0, axis.station_end, 10, include_vertices=True)
     joint = next(m for m in marks if m.value == 10)
@@ -101,7 +101,7 @@ def test_curve_curve_joint_uses_endpoint_tangents(tmp_path):
     axis = load_alignment(axis_file(tmp_path, geometry))
     frame = locate_section(axis, QUARTER)
     assert frame.center_en == (0, 10)
-    assert frame.tangent_en == (-1, 0) and frame.normal_en == (0, -1)
+    assert frame.tangent_en == (-1, 0) and frame.normal_en == (0, 1)
     assert frame.segment_indices == (0, 1)
 
 
@@ -167,7 +167,7 @@ def test_accepted_station_gaps_and_overlaps_have_explicit_limits(tmp_path, gap, 
     for value in (0, delta):
         frame = locate_section(axis, value)
         assert frame.center_en == (10, 0) and frame.geometry_station == 0
-        assert frame.normal_en == (-1, 0)
+        assert frame.normal_en == (1, 0)
     if gap > 1e-6:
         marks = generate_stations(axis, -10, axis.station_end, 100, include_vertices=True)
         assert {0, delta} <= {m.value for m in marks}
@@ -180,7 +180,7 @@ def test_xy_gap_does_not_create_station_gap_or_repair_sources(tmp_path, gap):
     geometry += curve(start=f'0 {10+gap}', center=f'0 {gap}', end=f'10 {gap}')
     axis = load_alignment(axis_file(tmp_path, geometry, origin=-10))
     frame = locate_section(axis, 0)
-    assert frame.center_en == (10, 0) and frame.normal_en == (-1, 0)
+    assert frame.center_en == (10, 0) and frame.normal_en == (1, 0)
     assert axis.segments[1].start.e == 10+gap
     assert 'joint_endpoint_choice' in {n.code for n in frame.notices}
     assert locate_section(axis, 1).segment_indices == (1,)
@@ -210,13 +210,13 @@ def test_entire_jd3a_and_independent_reference(local):
         frame = locate_section(axis, float(row['station']))
         for field in ('center_en', 'tangent_en', 'normal_en'):
             tolerance = 1e-8 if field == 'center_en' else 2e-10
-            assert getattr(frame, field) == pytest.approx(tuple(map(float, row[field])), abs=tolerance, rel=0)
+            assert getattr(frame, field) == pytest.approx(tuple((-1 if field == 'normal_en' else 1)*float(v) for v in row[field]), abs=tolerance, rel=0)
         assert frame.segment_indices == tuple(row['segment_indices'])
     layout = generate_sections(axis, 0, axis.station_end, 10, include_vertices=True)
     assert len(layout.sections) == 20
     # Actual source vertex W is a line-line break, not a PI projected onto the arc.
     frame = locate_section(axis, 100.5066969)
-    assert frame.normal_en == pytest.approx((-0.0470600985087759, -0.9988920597984271), abs=2e-10, rel=0)
+    assert frame.normal_en == pytest.approx((0.0470600985087759, 0.9988920597984271), abs=2e-10, rel=0)
 
 
 @pytest.mark.parametrize('local', [False, True], ids=['portable', 'local_DATA'])

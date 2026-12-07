@@ -17,13 +17,14 @@ from obmiarownia.model import Mesh
 from obmiarownia.profile_comparison import compare_profiles, ProfileComparisonError
 from obmiarownia.stationing import locate_section
 from obmiarownia.terrain_profile import intersect_tin, SectionLine
+from reference_categories import stage2_categories
 
 
 DATA = Path(__file__).parent / 'data/cross_sections'
 LINE = SectionLine((0, 0), (0, 1))
 RAW = (DATA/'reference-values.json').read_bytes()
 assert hashlib.sha256(RAW).hexdigest() == '4abf51d907b24ce7cb0acf03777cd422c59d308c38efa31ea11c12340693c455'
-GOLDEN = json.loads(RAW)
+GOLDEN = stage2_categories(json.loads(RAW))
 ANALYTIC = json.loads((DATA/'tin_profiles/analytic-meshes.json').read_bytes())['meshes']
 
 
@@ -48,7 +49,7 @@ def assert_geometry(result):
         assert polygon.is_valid and not polygon.is_empty
         assert polygon.area == pytest.approx(region.area, abs=1e-8, rel=0)
         assert all(edge.start[0] < edge.end[0] for edge in region.measurement_spans+region.reference_spans)
-    for kind, area in [('cut', result.cut_area), ('fill', result.fill_area)]:
+    for kind, area in [('fill', result.fill_area), ('cut', result.cut_area)]:
         # Independent shoelace/GEOS geometry, also detects overlapping regions.
         polygons = [Polygon(r.vertices) for r in result.regions if r.kind == kind]
         assert unary_union(polygons).area == pytest.approx(area, abs=1e-8, rel=0)
@@ -63,9 +64,9 @@ def test_constant_difference_vertical_closures_and_role_swap(swap):
     else:
         result = compare_profiles(m, r)
     assert result.complete and not result.measurement_missing
-    assert (result.cut_area, result.fill_area) == ((0, 30) if swap else (30, 0))
+    assert (result.fill_area, result.cut_area) == ((0, 30) if swap else (30, 0))
     region, = result.regions
-    assert region.kind == ('fill' if swap else 'cut')
+    assert region.kind == ('cut' if swap else 'fill')
     assert set(region.vertices) == {(0, 5), (10, 5), (0, 2), (10, 2), (5, 5), (5, 2)}
     assert result.measurement_ranges == result.compared_ranges == ((0, 10),)
     assert_geometry(result)
@@ -74,8 +75,8 @@ def test_constant_difference_vertical_closures_and_role_swap(swap):
 def test_crossing_is_a_common_vertex_of_two_closed_triangles():
     result = compare_profiles(strip([(0, -2), (4, 2)]), strip([(0, 0), (4, 0)]))
     assert result.intersection_points == ((2, 0),)
-    assert (result.cut_area, result.fill_area) == (2, 2)
-    assert [r.kind for r in result.regions] == ['fill', 'cut']
+    assert (result.fill_area, result.cut_area) == (2, 2)
+    assert [r.kind for r in result.regions] == ['cut', 'fill']
     assert all((2, 0) in r.vertices for r in result.regions)
     assert_geometry(result)
 
@@ -84,9 +85,9 @@ def test_several_disjoint_regions_from_stage2_analytic_spec():
     case = GOLDEN['proposed_small_fixtures']['multiple_regions']
     result = compare_profiles(strip(list(zip(case['offsets'], case['measurement_H']))),
                               strip([(0, 0), (6, 0)]))
-    assert [r.area for r in result.regions if r.kind == 'cut'] == [2, 2]
-    assert [r.area for r in result.regions if r.kind == 'fill'] == [2]
-    assert (result.cut_area, result.fill_area) == (4, 2)
+    assert [r.area for r in result.regions if r.kind == 'fill'] == [2, 2]
+    assert [r.area for r in result.regions if r.kind == 'cut'] == [2]
+    assert (result.fill_area, result.cut_area) == (4, 2)
     assert_geometry(result)
 
 
@@ -103,7 +104,7 @@ def test_equal_profiles_have_zero_area_and_coincident_range():
     result = compare_profiles(p, p)
     assert result.regions == result.intersection_points == ()
     assert result.coincident_ranges == ((0, 10),)
-    assert result.cut_area == result.fill_area == 0
+    assert result.fill_area == result.cut_area == 0
     assert not result.measurement_missing and result.complete
     assert result.diagnostics == ()
     assert not result.to_section_areas(25).measurement_missing
@@ -111,8 +112,8 @@ def test_equal_profiles_have_zero_area_and_coincident_range():
 
 def test_no_height_tolerance_erases_a_small_real_area():
     result = compare_profiles(strip([(0, 1e-9), (10, 1e-9)]), strip([(0, 0), (10, 0)]))
-    assert result.cut_area == pytest.approx(1e-8, rel=1e-15)
-    assert result.fill_area == 0 and result.complete
+    assert result.fill_area == pytest.approx(1e-8, rel=1e-15)
+    assert result.cut_area == 0 and result.complete
 
 
 @pytest.mark.parametrize('role', ['measurement', 'reference'])
@@ -125,7 +126,7 @@ def test_hole_is_topologically_recognized_and_bridge_has_separate_origin(role):
     assert hole.gaps[0].component_indices == (0,) and hole.gaps[0].hole_index == 0
     result = compare_profiles(hole, reference) if role == 'measurement' else compare_profiles(reference, hole)
     assert result.complete
-    assert (result.cut_area, result.fill_area) == ((600, 0) if role == 'measurement' else (0, 600))
+    assert (result.fill_area, result.cut_area) == ((600, 0) if role == 'measurement' else (0, 600))
     treatment, = result.gap_treatments
     assert treatment.role == role and treatment.action == 'bridged'
     spans = result.measurement_spans if role == 'measurement' else result.reference_spans
@@ -145,7 +146,7 @@ def test_stage2_sloping_bridge_analytic_area_60():
     r = intersect_tin(Mesh('zero', [[0,0,0],[10,0,0],[10,10,0],[0,10,0]],
                            [[0,1,2],[0,2,3]], unit='meter'), m.line)
     result = compare_profiles(m, r)
-    assert result.cut_area == case['cut_area_m2'] == 60 and result.fill_area == 0
+    assert result.fill_area == case['fill_area_m2'] == 60 and result.cut_area == 0
     bridge, = [s for s in result.measurement_spans if s.origin == 'gap_bridge']
     assert (bridge.start.t, bridge.start.h, bridge.end.t, bridge.end.h) == (4,4,6,8)
     assert_geometry(result)
@@ -158,13 +159,13 @@ def test_identical_length_gap_in_disconnected_model_is_not_a_hole():
     assert [(g.t_start,g.t_end) for g in m.gaps] == [(-1,1)]
     assert m.gaps[0].kind == 'disconnected' and len(m.gaps[0].component_indices) == 2
     result = compare_profiles(m, r)
-    assert result.complete and (result.cut_area, result.fill_area) == (400,0)
+    assert result.complete and (result.fill_area, result.cut_area) == (400,0)
     assert result.measurement_ranges == result.compared_ranges == ((-3,-1),(1,3))
     assert all(s.origin == 'tin' for s in result.measurement_spans)
     assert any(n.code == 'measurement:disconnected_measurement' for n in result.diagnostics)
     assert result.gap_treatments[0].action == 'excluded'
     row = result.to_section_areas(10)
-    assert row.cut_area == 400 and not row.measurement_missing and row.diagnostics
+    assert row.fill_area == 400 and not row.measurement_missing and row.diagnostics
     assert_geometry(result)
 
 
@@ -172,7 +173,7 @@ def test_unknown_topology_is_retained_and_not_bridged():
     p = analytic('hole')
     p = replace(p, gaps=tuple(replace(g,kind='unclassified') for g in p.gaps))
     result = compare_profiles(p, p)
-    assert result.cut_area == result.fill_area == 0 and not result.complete
+    assert result.fill_area == result.cut_area == 0 and not result.complete
     assert all(s.origin == 'tin' for s in result.measurement_spans)
     assert all(g.action == 'unresolved' for g in result.gap_treatments)
     with pytest.raises(ProfileComparisonError, match='Niepełne'):
@@ -195,7 +196,7 @@ def test_concave_footprint_is_not_a_closed_hole_or_disconnected_parts():
     assert not result.complete and all(t.action == 'unresolved' for t in result.gap_treatments)
 
 
-def test_topology_failure_is_explicit_and_never_fills_a_gap(monkeypatch):
+def test_topology_failure_is_explicit_and_never_cuts_a_gap(monkeypatch):
     from shapely.errors import GEOSException
     def unavailable(self): raise GEOSException('test topology unavailable')
     monkeypatch.setattr(Mesh,'footprint',property(unavailable))
@@ -216,7 +217,7 @@ def test_equal_subinterval_is_preserved_without_zero_area_polygons():
     m = strip([(0,1),(1,0),(2,0),(3,-1)])
     r = strip([(0,0),(3,0)])
     result = compare_profiles(m,r)
-    assert (result.cut_area,result.fill_area) == (0.5,0.5)
+    assert (result.fill_area,result.cut_area) == (0.5,0.5)
     assert result.coincident_ranges == ((1,2),)
     assert result.intersection_points == ()
     assert len(result.regions) == 2
@@ -229,7 +230,7 @@ def test_contact_only_measurement_is_not_fabricated_missing_or_a_table_area():
     r = intersect_tin(Mesh('zero',[[-2,-1,0],[2,-1,0],[0,1,0]],[[0,1,2]],unit='meter'),line)
     result = compare_profiles(m,r)
     assert m.status == 'point_contact'
-    assert result.cut_area == result.fill_area == 0
+    assert result.fill_area == result.cut_area == 0
     assert not result.complete and not result.measurement_missing
     assert any(n.code == 'empty_measurement_range' for n in result.diagnostics)
     with pytest.raises(ProfileComparisonError): result.to_section_areas(0)
@@ -238,7 +239,7 @@ def test_contact_only_measurement_is_not_fabricated_missing_or_a_table_area():
 def test_reference_end_anchored_at_measurement_boundary_is_extrapolated():
     result = compare_profiles(strip([(0,1),(1,0)]),strip([(1,0),(2,1)]))
     assert result.intersection_points == ((1,0),)
-    assert result.complete and result.cut_area == 1 and result.fill_area == 0
+    assert result.complete and result.fill_area == 1 and result.cut_area == 0
     assert result.reference_extensions[0].side == 'left'
     assert_geometry(result)
 
@@ -260,22 +261,22 @@ def test_source_height_seam_keeps_raw_heights_and_separate_closed_regions():
             spans[i] = replace(span,start=replace(span.start,h=2+5e-8),end=replace(span.end,h=2+5e-8))
     p = replace(p,fragments=(replace(p.fragments[0],spans=tuple(spans)),))
     result = compare_profiles(p,strip([(0,0),(4,0)]))
-    assert result.complete and result.cut_area == pytest.approx(8.0000001,abs=1e-14,rel=0)
+    assert result.complete and result.fill_area == pytest.approx(8.0000001,abs=1e-14,rel=0)
     assert len(result.regions) == 2
     assert_geometry(result)
 
 
 def test_reference_edge_gaps_are_extended_and_included_in_table_areas():
     result = compare_profiles(strip([(0,2),(10,2)]), strip([(2,0),(8,0)]))
-    assert result.cut_area == 20 and result.fill_area == 0
+    assert result.fill_area == 20 and result.cut_area == 0
     assert result.complete and not result.measurement_missing
     assert result.uncompared_ranges == ()
     assert result.compared_ranges == ((0,10),)
-    assert result.to_section_areas(0).cut_area == 20
+    assert result.to_section_areas(0).fill_area == 20
     assert [e.side for e in result.reference_extensions] == ['left','right']
     assert_geometry(result)
     covered = compare_profiles(strip([(0,2),(10,2)]), strip([(2,0),(8,0)]), t_range=(3,7))
-    assert covered.complete and covered.cut_area == 8
+    assert covered.complete and covered.fill_area == 8
 
 
 def test_complete_missing_measurement_and_table_transfer_with_neighbouring_alerts():
@@ -305,17 +306,17 @@ def test_reference_completely_missing_is_not_valid_zero_measurement():
 
 
 @pytest.mark.parametrize('lo,hi,sides', [(2,10,['left']),(0,8,['right']),(2,8,['left','right'])])
-@pytest.mark.parametrize('slope,cut,fill', [(1,24.5,4.5),(-1,120,0),(0,70,0)])
-def test_reference_extrapolation_sides_slopes_and_independent_analytic_areas(lo,hi,sides,slope,cut,fill):
+@pytest.mark.parametrize('slope,fill,cut', [(1,24.5,4.5),(-1,120,0),(0,70,0)])
+def test_reference_extrapolation_sides_slopes_and_independent_analytic_areas(lo,hi,sides,slope,fill,cut):
     # M(t)=10, R(t)=3+slope*t, 0<=t<=10. For slope=1 the root is 7:
-    # cut=7*7/2=24.5, fill=3*3/2=4.5; slope=-1 integrates 7+t to120;
+    # fill=7*7/2=24.5, cut=3*3/2=4.5; slope=-1 integrates 7+t to120;
     # slope=0 gives a rectangle 7*10=70. Same equations on each extension.
     m = strip([(0,10),(10,10)])
     r = strip([(lo,3+slope*lo),(hi,3+slope*hi)])
     before_m,before_r = m.fragments,r.fragments
     result = compare_profiles(m,r)
     assert result.complete and result.uncompared_ranges == ()
-    assert (result.cut_area,result.fill_area) == pytest.approx((cut,fill),abs=1e-12,rel=0)
+    assert (result.fill_area,result.cut_area) == pytest.approx((fill,cut),abs=1e-12,rel=0)
     assert [e.side for e in result.reference_extensions] == sides
     for extension in result.reference_extensions:
         span = extension.span
@@ -346,8 +347,8 @@ def test_left_and_right_use_their_own_final_slopes():
     left,right = result.reference_extensions
     assert (left.slope,right.slope) == (2,-2)
     assert (left.span.start.h,right.span.end.h) == (-2,-2)
-    # Integral R = 0+8+12+8+0 =28 m². M is100 m², so cut is72 m².
-    assert result.cut_area == 72 and result.fill_area == 0
+    # Integral R = 0+8+12+8+0 =28 m². M is100 m², so fill is72 m².
+    assert result.fill_area == 72 and result.cut_area == 0
     assert_geometry(result)
 
 
@@ -355,7 +356,7 @@ def test_left_and_right_use_their_own_final_slopes():
 def test_profile_intersection_can_lie_on_a_reference_extension(lo,hi):
     result = compare_profiles(strip([(0,10),(10,10)]),strip([(lo,3+lo),(hi,3+hi)]))
     assert result.complete and result.intersection_points == ((7,10),)
-    assert (result.cut_area,result.fill_area) == (24.5,4.5)
+    assert (result.fill_area,result.cut_area) == (24.5,4.5)
     assert any(edge.origin == 'reference_extrapolation' and (7,10) in (edge.start,edge.end)
                for region in result.regions for edge in region.reference_spans)
     assert_geometry(result)
@@ -373,12 +374,12 @@ def test_reference_point_only_cannot_supply_a_slope():
     with pytest.raises(ProfileComparisonError): result.to_section_areas(0)
 
 
-def test_reference_extension_does_not_fill_an_unresolved_interior_gap():
+def test_reference_extension_does_not_cut_an_unresolved_interior_gap():
     r = analytic('disconnected')
     m = intersect_tin(Mesh('measurement',[(-4,-2,110),(4,-2,110),(4,2,110),(-4,2,110)],
                            [[0,1,2],[0,2,3]],unit='meter'),r.line)
     result = compare_profiles(m,r)
-    assert not result.complete and result.cut_area == 60
+    assert not result.complete and result.fill_area == 60
     assert [(g.t_start,g.t_end) for g in result.uncompared_ranges] == [(-1,1)]
     assert [(e.span.start.t,e.span.end.t) for e in result.reference_extensions] == [(-4,-3),(3,4)]
     assert_geometry(result)
@@ -389,7 +390,7 @@ def test_reference_extensions_preserve_disconnected_measurement_policy():
     r = intersect_tin(Mesh('reference',[(-2,-2,0),(2,-2,0),(2,2,0),(-2,2,0)],
                            [[0,1,2],[0,2,3]],unit='meter'),m.line)
     result = compare_profiles(m,r)
-    assert result.complete and result.cut_area == 400 and result.fill_area == 0
+    assert result.complete and result.fill_area == 400 and result.cut_area == 0
     assert result.measurement_ranges == ((-3,-1),(1,3))
     assert any(g.action == 'excluded' and g.role == 'measurement' for g in result.gap_treatments)
     assert all(s.origin == 'tin' for s in result.measurement_spans)
@@ -427,15 +428,15 @@ def test_stage2_tin_to_closed_regions_and_areas(name):
         source = case[role].replace('\\','/')
         path = DATA/'tin_profiles'/Path(source).name
         assert hashlib.sha256(path.read_bytes()).hexdigest() == hashes[source]
-        profiles.append(intersect_tin(load(path),frame,t_range=tuple(map(float,case['range']))))
+        profiles.append(intersect_tin(load(path),frame,t_range=tuple(-float(v) for v in reversed(case['range']))))
     result = compare_profiles(*profiles)
     assert result.complete and not result.measurement_missing and not result.uncompared_ranges
-    assert result.cut_area == pytest.approx(float(case['areas']['cut']),abs=1e-4,rel=0)
     assert result.fill_area == pytest.approx(float(case['areas']['fill']),abs=1e-4,rel=0)
+    assert result.cut_area == pytest.approx(float(case['areas']['cut']),abs=1e-4,rel=0)
     # Independent saved polygons, not values generated from current comparison.
-    for kind in ('cut','fill'):
+    for kind in ('fill','cut'):
         actual = unary_union([Polygon(r.vertices) for r in result.regions if r.kind == kind])
-        expected = unary_union([Polygon([(float(t),float(h)) for t,h in p['vertices']])
+        expected = unary_union([Polygon([(-float(t),float(h)) for t,h in reversed(p['vertices'])])
                                 for p in case['polygons'][kind]])
         assert actual.symmetric_difference(expected).area < 1e-4
     assert_geometry(result)

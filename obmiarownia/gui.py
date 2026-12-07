@@ -35,7 +35,10 @@ class App(ctk.CTk):
         super().__init__()
         set_window_icon(self,default=True)
         ctk.set_appearance_mode('Dark')
-        self.title(f'{APP_NAME} {__version__} | Hałdy')
+        self.active_module = 'Różnica modeli'
+        self.module_status = {}
+        self.job_error = None
+        self.title(f'{APP_NAME} {__version__} | {self.active_module}')
         self.geometry('1500x900')
         self.minsize(860, 680)
         self.configure(fg_color=BG)
@@ -63,6 +66,8 @@ class App(ctk.CTk):
         self.user_crs = {key:tk.StringVar(value='Nie wskazano') for key in ('top','bottom')}
         self.axis_choice = {key:tk.StringVar(value='Z pliku / standard LandXML') for key in ('top','bottom')}
         self.build_ui()
+        from .cross_section_gui import CrossSectionPanel
+        self.cross_panel = CrossSectionPanel(self)
         self.level.trace_add('write', lambda *_: self.invalidate())
         self.bind('<Configure>', self.on_resize)
         self.protocol('WM_DELETE_WINDOW', self.close)
@@ -85,12 +90,19 @@ class App(ctk.CTk):
         header.grid_columnconfigure(0, weight=1)
         with Image.open(asset_path('logo.png')) as logo:
             self.logo_image=ctk.CTkImage(light_image=logo.copy(),dark_image=logo.copy(),size=(144,96))
-        self.label(header, '  Analiza objętości hałd',image=self.logo_image,compound='left',font=ctk.CTkFont(size=23, weight='bold')).grid(row=0, column=0, padx=22, pady=10, sticky='w')
+        self.header_title = self.label(header, '  Różnica modeli',image=self.logo_image,compound='left',font=ctk.CTkFont(size=23, weight='bold'))
+        self.header_title.grid(row=0, column=0, padx=22, pady=10, sticky='w')
         switch = ctk.CTkSwitch(header, text='Ciemny motyw', variable=self.theme, command=self.change_theme,
                                text_color=TEXT, progress_color=ACCENT)
         switch.grid(row=0, column=1, padx=16)
         self.input_controls.append(switch)
         self.button(header, 'Pomoc', self.help, width=80).grid(row=0, column=2, padx=(0,20))
+        self.module_menu = ctk.CTkSegmentedButton(header,values=['Różnica modeli','Przekroje poprzeczne'],
+            command=self.switch_module,selected_color=('#BDE6DF','#006B63'),
+            selected_hover_color=('#AED9D1','#007F75'),unselected_color=AUX,text_color=TEXT)
+        self.module_menu.set(self.active_module)
+        self.module_menu.grid(row=1,column=0,columnspan=3,padx=22,pady=(0,10),sticky='ew')
+        self.input_controls.append(self.module_menu)
         self.stages = self.label(self, '① Dane   →   ② Analiza   →   ③ Obliczenia   →   ④ Eksport', font=ctk.CTkFont(size=15))
         self.stages.grid(row=1, column=0, pady=12)
         self.body = ctk.CTkFrame(self, fg_color='transparent')
@@ -201,6 +213,7 @@ class App(ctk.CTk):
         self.result_placeholder = self.label(self.results,'Brak aktualnych wyników.\nWykonaj analizę i obliczenia.',wraplength=300)
         self.result_placeholder.grid(row=0,column=0,pady=30)
         bottom = ctk.CTkFrame(self,fg_color=PANEL,corner_radius=0)
+        self.footer = bottom
         bottom.grid(row=3,column=0,sticky='ew',pady=(12,0))
         bottom.grid_columnconfigure(0,weight=1)
         self.status = self.label(bottom,'Gotowy',anchor='w',font=ctk.CTkFont(size=12))
@@ -281,12 +294,18 @@ class App(ctk.CTk):
         step = 'Dane' if not a else 'Analiza'
         if self.workflow.result:
             step = 'Eksport'
-        self.stages.configure(text=f'Dane  →  Analiza  →  Obliczenia  →  Eksport     |     {step}')
+        if self.active_module == 'Różnica modeli':
+            self.stages.configure(text=f'Dane  →  Analiza  →  Obliczenia  →  Eksport     |     {step}')
+        else:
+            self.stages.configure(text='Dane  →  Sprawdzenie  →  Obliczenia  →  Tabela i przekrój')
+        if hasattr(self,'cross_panel'):
+            self.cross_panel.refresh(self.busy)
 
-    def start_job(self, text, function, done):
+    def start_job(self, text, function, done, on_error=None):
         if self.busy:
             return
         self.busy = True
+        self.job_error = on_error
         self.status.configure(text=text)
         self.progress.configure(mode='indeterminate')
         self.progress.start()
@@ -314,6 +333,7 @@ class App(ctk.CTk):
                     self.status.configure(text=second)
                 else:
                     self.busy = False
+                    error_handler,self.job_error = self.job_error,None
                     self.progress.stop()
                     self.progress.configure(mode='determinate')
                     if kind == 'done':
@@ -322,7 +342,10 @@ class App(ctk.CTk):
                     else:
                         self.progress.set(0)
                         self.status.configure(text='Błąd operacji - sprawdź komunikat')
-                        messagebox.showerror('Nie można wykonać operacji',str(first),parent=self)
+                        if error_handler:
+                            error_handler(first)
+                        else:
+                            messagebox.showerror('Nie można wykonać operacji',str(first),parent=self)
                     self.refresh()
         except Empty:
             pass
@@ -466,8 +489,35 @@ class App(ctk.CTk):
 
     def change_theme(self):
         ctk.set_appearance_mode('Dark' if self.theme.get() else 'Light')
-        if self.preview_mesh:
+        if self.active_module == 'Przekroje poprzeczne':
+            self.cross_panel.apply_theme()
+        if self.preview_mesh and self.active_module == 'Różnica modeli':
             self.rotate(0)
+
+    def switch_module(self, name):
+        if self.busy:
+            self.module_menu.set(self.active_module)
+            return
+        if name not in ('Różnica modeli','Przekroje poprzeczne'):
+            raise ValueError('Nieznany moduł.')
+        self.module_status[self.active_module] = self.status.cget('text')
+        self.active_module = name
+        self.module_menu.set(name)
+        self.header_title.configure(text='  '+name)
+        self.title(f'{APP_NAME} {__version__} | {name}')
+        for widget in (self.body,self.cross_panel,self.calc_button,self.pdf_button,self.xml_button,
+                       self.cross_panel.check_button,self.cross_panel.calculate_button):
+            widget.grid_remove()
+        if name == 'Różnica modeli':
+            self.body.grid()
+            for widget in (self.calc_button,self.pdf_button,self.xml_button): widget.grid()
+        else:
+            self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=14)
+            self.cross_panel.apply_theme()
+            self.cross_panel.check_button.grid(row=0,column=1,rowspan=2,padx=6,pady=12)
+            self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=(6,16),pady=12)
+        self.status.configure(text=self.module_status.get(name,'Gotowy — wybierz dane modułu'))
+        self.refresh()
 
     def on_resize(self, event):
         if event.widget != self:
@@ -478,8 +528,8 @@ class App(ctk.CTk):
             self.right.grid_forget()
             if narrow:
                 self.right.grid(row=1,column=0,columnspan=2,sticky='nsew',pady=(8,0))
-                self.body.grid_rowconfigure(1,weight=1,minsize=220)
-                self.body.grid_rowconfigure(0,weight=2,minsize=240)
+                self.body.grid_rowconfigure(1,weight=1,minsize=160)
+                self.body.grid_rowconfigure(0,weight=2,minsize=180)
                 self.body.grid_columnconfigure(2,weight=0,minsize=0)
             else:
                 self.right.grid(row=0,column=2,sticky='nsew')
@@ -553,6 +603,20 @@ class App(ctk.CTk):
         self.stages.configure(text='Dane  →  Analiza  →  Obliczenia  →  Eksport     |     Zapisano')
 
     def help(self):
+        if self.active_module == 'Przekroje poprzeczne':
+            messagebox.showinfo('Przekroje poprzeczne',
+                '1. Wybierz plik i konkretną oś oraz powierzchnie pomiaru i odniesienia.\n'
+                '2. Ustaw zakres kilometrażu w metrach i krok przekrojów; opcjonalnie punkty trasy oraz zakres domiarów.\n'
+                '3. Sprawdź dane, następnie Oblicz przekroje. Wybierz wiersz; dwuklik pokazuje przekrój.\n'
+                '4. Diagnostyka zawiera alerty przekroju i jego przyległych odcinków.\n\n'
+                'Przekroje w pełnych km: wielokrotności kroku od kilometrażu 0.\n'
+                'Przekroje co wskazany krok: krok od początku zakresu.\n'
+                'Granice pól są pokazane do 2 miejsc; dokładna wartość używana do obliczeń jest opisana pod polem.\n'
+                'Wpisuj metry z przecinkiem lub kropką, bez zapisu km+metry.\n'
+                'Wykop: pomiar poniżej odniesienia. Nasyp: pomiar powyżej. Bilans: nasyp minus wykop. '
+                'Sprawdź metry i wspólny CRS/datum. Niepełny wynik nie tworzy tabeli objętości.\n'
+                'Punkty niwelety, edycja przekrojów i eksport nie są jeszcze dostępne.',parent=self)
+            return
         messagebox.showinfo(f'Pomoc | {APP_NAME}',
             f'{APP_NAME} {__version__}\n\n'
             '1. Wybierz tryb i powierzchnie LandXML TIN.\n2. Naciśnij Analiza i przeczytaj komunikaty.\n'

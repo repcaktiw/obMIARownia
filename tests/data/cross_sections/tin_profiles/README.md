@@ -1,5 +1,13 @@
 # Dane do przecięcia pojedynczego TIN
 
+> Konwencja źródłowa wzorców ramek osi jest historyczna: dodatni domiar oznaczał
+> lewą stronę osi. Oryginalnych JSON, XML, hashy ani generatora wzorców
+> nie zmieniono. Bieżące API przyjmuje ujemny domiar w lewo i dodatni w prawo.
+> Testy tych ramek odwracają normalną, mapują domiar `d=-t_źródłowe`, zakres
+> `[a,b] -> [-b,-a]`, a punkty porządkują rosnąco; H, E/N, pola i objętości
+> pozostają bez zmian. Szczegóły: [konwencja domiarów](../../../../docs/DOMIARY.md).
+
+
 `analytic-meshes.json` zawiera małe, jawne Mesh w E,N,H (metry), z indeksami
 ścian od zera i ręcznie wyznaczonymi wynikami. Nie powstały przez nowy kod
 produkcji. Obejmują poziomą płaszczyznę H=5, płaszczyznę H=2E+3N+7,
@@ -46,7 +54,7 @@ Nie porównuje się dwóch profili w nowym API i nie liczy pól ani objętości.
 
 Stara tabela zawiera również przecięcia dwóch profili, nie tylko krawędzie
 jednego TIN. Dlatego nie wymaga się, by nowy profil miał identyczną listę
-węzłów. Porównywane są wysokości liniowych spans w podanych odchyłkach.
+węzłów. Porównywane są wysokości liniowych spans w podanych domiarach.
 Na granicy stosuje się testowe dopasowanie do najbliższego końca do 1e-6 m,
 z tolerancją H 1e-7 m. To zgodność porównania ze wzorcem Decimal i ramką
 float64, nie produkcyjne łączenie luk. Osobny test zachowuje rzeczywistą

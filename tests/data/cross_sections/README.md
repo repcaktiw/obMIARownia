@@ -1,5 +1,13 @@
 # Wzorce przekrojów - zakończony etap 2
 
+> Konwencja źródłowa wzorców ramek osi jest historyczna: dodatni domiar oznaczał
+> lewą stronę osi. Oryginalnych JSON, XML, hashy ani generatora wzorców
+> nie zmieniono. Bieżące API przyjmuje ujemny domiar w lewo i dodatni w prawo.
+> Testy tych ramek odwracają normalną, mapują domiar `d=-t_źródłowe`, zakres
+> `[a,b] -> [-b,-a]`, a punkty porządkują rosnąco; H, E/N, pola i objętości
+> pozostają bez zmian. Szczegóły: [konwencja domiarów](../../../docs/DOMIARY.md).
+
+
 `reference-values.json` jest zabezpieczoną, bajtowo identyczną kopią pełnego
 pliku z katalogu tymczasowego etapu 2. Zawiera 18 przekrojów, 7 wariantów
 objętości, dane liczbowe makiety, kontrole real1, sześć propozycji małych
@@ -16,11 +24,16 @@ Wartości Decimal zapisano jako tekst, aby nie tracić cyfr przy odczycie JSON.
 Ścieżki źródeł są względne wobec głównego katalogu repozytorium; manifest
 zachowuje oryginalne separatory ścieżek z Windows.
 
-## Konwencje scenariuszy
+## Historyczne konwencje scenariuszy źródłowych
 
 - M oznacza model pomiarowy, R model odniesienia. Są to założenia testów,
   a nie wnioski o przeznaczeniu plików z ich nazw.
-- Wykop to dodatnia część H_M - H_R, nasyp dodatnia część H_R - H_M.
+- W JSON historycznie „cut/wykop” oznacza dodatnią część H_M - H_R,
+  a „fill/nasyp” dodatnią część H_R - H_M. Te nazwy były odwrócone.
+  Obecnie pomiar powyżej odniesienia to **nasyp**, poniżej **wykop**.
+  Testy profili mapują stare kategorie przez `tests/reference_categories.py`.
+  Korzystają z oryginalnych liczb i geometrii; nie regenerują wzorców.
+  `workbook` pozostaje bez mapowania: to jawnie nazwane dane wejściowe tabeli.
 - Współrzędne przekrojów zapisano jako E,N; w kontrolach real1 pola z sufiksem
   `N_E` zachowują jawnie opisaną kolejność źródłową. Nie potwierdzono CRS.
 - Środek to C(s), jednostkowy wektor poprzeczny to n(s), a punkt przekroju
@@ -74,7 +87,7 @@ wzorcami objętości; JSON nie zawiera dla nich objętości.
 
 ## Jednostki i dokładność
 
-Pikietaż, odchyłki, współrzędne i wysokości: m; pola: m²; objętości: m³.
+Pikietaż, domiary, współrzędne i wysokości: m; pola: m²; objętości: m³.
 Kierunki przekrojów są wektorami jednostkowymi E,N; kąty w kontrolach real1
 mają jawne jednostki w nazwach pól, np. `heading_radians`.
 
@@ -111,7 +124,11 @@ i rozstawu oraz rachunki z odczytanych komórek XLSX. Wszystkie 12 hashy
 źródeł zgadzało się z manifestem. Nie znaleziono rozbieżności względem
 podsumowania etapu 2 przy prezentacji do sześciu miejsc.
 
-| Scenariusz | Wykop [m³] | Nasyp [m³] |
+Poniższa tabela zachowuje **historyczne kategorie źródłowe** etapu 2.
+Dla synt1/synt2 przy aktualnej interpretacji zamień kolumny. Dwa wiersze
+makiety pozostają bez zamiany; ich pola są już jawnie nazwane.
+
+| Scenariusz | Wykop źródłowy [m³] | Nasyp źródłowy [m³] |
 |---|---:|---:|
 | S1-F | 90000.000000 | 0 |
 | S1-A | 1214859.202450 | 48637.078471 |
@@ -178,3 +195,12 @@ Zabezpieczone wzorce stosują konwencję XLSX: od poprzedniej pikiety do
 bieżącej, z pustymi wartościami odcinka w pierwszym wierszu. Integracja GUI
 musi uwzględnić tę różnicę, aby nie przesunąć objętości o jeden wiersz.
 GUI nie zaimplementowano.
+
+Aktualną definicję i kontrolę niezmienności geometrii po zmianie kategorii
+opisuje [KLASYFIKACJA_ROBOT_ZIEMNYCH.md](../../../docs/KLASYFIKACJA_ROBOT_ZIEMNYCH.md).
+
+Wzorce źródłowe opisują przekroje w podanych nominalnych ramkach.
+Nie zastępujemy ich wartościami z nowych ramek pobrania. Do surowej kontroli
+używaj `intersect_tin` lub `run_earthworks(..., sampling_policy=None)`.
+Domyślną regułę nowych profili zastępczych opisuje
+[PROFILE_ZASTEPCZE.md](../../../docs/PROFILE_ZASTEPCZE.md).

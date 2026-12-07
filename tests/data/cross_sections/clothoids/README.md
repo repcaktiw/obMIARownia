@@ -1,5 +1,13 @@
 # Klotoidy: małe dane i niezależne wyniki
 
+> Konwencja źródłowa wzorców ramek osi jest historyczna: dodatni domiar oznaczał
+> lewą stronę osi. Oryginalnych JSON, XML, hashy ani generatora wzorców
+> nie zmieniono. Bieżące API przyjmuje ujemny domiar w lewo i dodatni w prawo.
+> Testy tych ramek odwracają normalną, mapują domiar `d=-t_źródłowe`, zakres
+> `[a,b] -> [-b,-a]`, a punkty porządkują rosnąco; H, E/N, pola i objętości
+> pozostają bez zmian. Szczegóły: [konwencja domiarów](../../../../docs/DOMIARY.md).
+
+
 Podstawowe testy nie wymagają `_DATA`. Nowe pliki:
 
 | Pliki | Znaczenie |

@@ -1,4 +1,4 @@
-# Pojedynczy przekrój i pojedynczy TIN: profil t,H
+# Pojedynczy przekrój i pojedynczy TIN: profil domiar/wysokość
 
 `obmiarownia.terrain_profile.intersect_tin` przecina przekrój ze źródłowymi
 trójkątami przekazanego `Mesh`. Nie importuje silnika hałd ani GUI, nie
@@ -24,12 +24,12 @@ for gap in profile.gaps:
 
 # Także bez osi: dodatni t biegnie w podanym jednostkowym kierunku.
 line = SectionLine(center_en=(5505658.667887605, 5771048.554251533),
-                   normal_en=(-0.4796156687005935, 0.8774786665992983))
+                   normal_en=(0.4796156687005935, -0.8774786665992983))
 whole = intersect_tin(mesh, line)
 ```
 
 Współrzędne są w kolejności E,N. Punkt przekroju to C+t*n. Dla
-`SectionFrame` n jest skierowane w lewo względem rosnącego pikietażu.
+`SectionFrame` n jest skierowane w prawo względem rosnącego pikietażu.
 Przy `SectionLine` kierunek dodatniego t jawnie określa wywołujący.
 Przykład zakresu -20..20 pochodzi z konkretnego wzorca synt1; **nie jest
 domyślną szerokością przekroju**. Wymagane są jawne metry w `Mesh.unit`
@@ -89,7 +89,7 @@ aby GUI i DXF mogły je odróżniać.
 ## Przecięcie i przypadki graniczne
 
 Wierzchołki rzutowane są do lokalnego układu (t, odległość od linii).
-Filtr wektorowy odrzuca trójkąty z jednej strony przekroju i poza zakresem t.
+Filtr wektorowy odrzuca trójkąty z jednej strony przekroju i poza zakresem domiarów.
 Dla pozostałych obliczane są przecięcia **źródłowych krawędzi**, z liniową
 interpolacją H. Przecięcia wspólnych krawędzi są współdzielone; kierunek
 obiegu trójkąta i powtórzone rekordy tych samych współrzędnych nie tworzą
@@ -171,7 +171,7 @@ pól/objętości ani całego modelu poza linią.
 Pomiar real2 A ma dwie rozłączne części. Linia diagnostyczna poprowadzona
 przez punkty wnętrz obu części (nie przekrój prostopadły do osi) dała:
 
-| Fragment | Zakres t [m] | Liczba spans |
+| Fragment | Zakres domiarów [m] | Liczba spans |
 |---|---|---:|
 | 1 | około -107.337724638 do 90.255728147 | 22 |
 | 2 | około 150.317166405 do 309.249140659 | 17 |
@@ -227,3 +227,10 @@ Pominięcie pełnej regresji dotyczy pustego validation.json hałd.
 Nie budowano EXE, nie uruchamiano nowego interaktywnego GUI, nie tworzono commita.
 Projekt `_INFO/GUI/Projekt_GUI_Roboty_Ziemne.md` i obie makiety PNG przejrzano
 jako kontekst przyszłej wizualizacji danych źródłowych i luk.
+
+Aktualną konwencję domiarów i migrację historycznych wzorców opisuje
+[DOMIARY.md](DOMIARY.md). Nazwy pól API `.t` i `t_range` są zachowane.
+
+## Przekroje graniczne i zastępcze
+
+Surowy profil nadal opisuje wyłącznie zadaną linię. Nowy podtyp `DegenerateProfileError` odróżnia dotychczasową numeryczną nierozróżnialność przecięcia od innych błędów TIN; nie zmienia warunku ani tolerancji. Poszukiwanie innej linii należy do procesu. Szczegóły: [PROFILE_ZASTEPCZE.md](PROFILE_ZASTEPCZE.md).

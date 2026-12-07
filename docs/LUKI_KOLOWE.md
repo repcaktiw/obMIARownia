@@ -60,11 +60,11 @@ W płaszczyźnie E,N: `sign=+1` dla ccw, `-1` dla cw.
 ```
 P = Center + R*(cos(a), sin(a))
 u = sign*(-sin(a), cos(a))
-n = (-u_N, u_E)
+n = (u_N, -u_E)
 ```
 
 `u` jest jednostkową styczną zgodną ze wzrostem pikietażu, `n` jednostkowym
-kierunkiem przekroju skierowanym w lewo. Dodatnia odchyłka t daje `P+t*n`.
+kierunkiem przekroju skierowanym w prawo. Dodatni domiar daje `P+t*n`.
 Położenie zależy od `d/R`, bez skalowania length do odległości między końcami.
 
 Dokładnie na początku/końcu zwracany jest surowy Start/End, a styczna wynika

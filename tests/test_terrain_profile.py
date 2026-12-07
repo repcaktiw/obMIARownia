@@ -281,11 +281,11 @@ def test_independent_stage2_synthetic_heights(name, role):
     axis_path = DATA/'alignments'/axis_name
     assert hashlib.sha256(axis_path.read_bytes()).hexdigest() == {k.replace('\\', '/'): v for k, v in ref['source_sha256'].items()}[f'_DATA/{dataset}/{axis_name}']
     frame = locate_section(load_alignment(axis_path), float(case['station']))
-    profile = intersect_tin(load(path), frame, t_range=tuple(map(float, case['range'])))
+    profile = intersect_tin(load(path), frame, t_range=tuple(-float(v) for v in reversed(case['range'])))
     assert profile.frame is frame and profile.status == 'profile'
     column = 1 if role == 'measurement' else 2
     for row in case['profile_offset_measurement_reference']:
-        assert sample_profile(profile, float(row[0])) == pytest.approx(float(row[column]), abs=1e-7, rel=0)
+        assert sample_profile(profile, -float(row[0])) == pytest.approx(float(row[column]), abs=1e-7, rel=0)
 
 
 def local_path(case):

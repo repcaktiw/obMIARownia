@@ -1,7 +1,7 @@
 """Intersect one plan section with the supplied TIN faces, without filling gaps.
 
 E,N coordinates; unit normal points towards positive transverse offset t.
-For a stationing.SectionFrame this is left along increasing chainage.
+For a stationing.SectionFrame this is right along increasing chainage.
 All triangle/point indices refer to the supplied Mesh arrays, not XML IDs.
 """
 from collections import defaultdict
@@ -25,8 +25,21 @@ class ProfileGeometryError(GeometryError):
     """The section/TIN cannot supply an unambiguous terrain profile."""
 
 
+class DegenerateProfileError(ProfileGeometryError):
+    """A valid source triangle is unresolved in this particular section plane.
+
+    Not a licence to ignore invalid TIN topology, overlaps or height conflicts.
+    The process may sample another plane without changing the source triangle.
+    """
+
+
 @dataclass(frozen=True)
 class SectionLine:
+    """Explicit positive-offset direction; supply the RIGHT normal of a route.
+
+    With no route tangent this primitive cannot infer physical sides. No
+    automatic sign conversion is applied to an explicitly supplied vector.
+    """
     center_en: tuple[float, float]
     normal_en: tuple[float, float]
 
@@ -41,6 +54,7 @@ class ProfileNotice:
 
 @dataclass(frozen=True)
 class ProfilePoint:
+    """t is the offset in metres (domiar), negative left for a route frame."""
     t: float
     h: float
     face_indices: tuple[int, ...]
@@ -211,16 +225,16 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
     normal = _pair(section.normal_en, 'Kierunek przekroju E,N')
     norm = hypot(*normal)
     if abs(norm-1) > UNIT_VECTOR_TOLERANCE:
-        raise ProfileGeometryError('Kierunek przekroju musi być wektorem jednostkowym (t w metrach).')
+        raise ProfileGeometryError('Kierunek przekroju musi być wektorem jednostkowym (domiar w metrach).')
     normal = normal[0]/norm, normal[1]/norm
     line = SectionLine(center, normal)
     notices = []
     if norm != 1:
         notices.append(ProfileNotice('unit_vector_normalized',
             'Usunięto wyłącznie resztę normy wektora jednostkowego w granicy 1e-12.'))
-    requested = _pair(t_range, 'Zakres t') if t_range is not None else None
+    requested = _pair(t_range, 'Zakres domiarów') if t_range is not None else None
     if requested is not None and requested[1] <= requested[0]:
-        raise ProfileGeometryError('Zakres t musi mieć początek mniejszy od końca.')
+        raise ProfileGeometryError('Zakres domiarów musi mieć początek mniejszy od końca.')
     delta = mesh.points[:, :2]-center
     t = delta[:, 0]*normal[0]+delta[:, 1]*normal[1]
     side_terms = delta*np.array((-normal[1], normal[0]))
@@ -250,7 +264,7 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
     for face in candidates:
         indices = mesh.faces[face]
         if np.all(classified[indices] == 0):
-            raise ProfileGeometryError(f'Trójkąt {face} jest nierozróżnialny od krawędzi w tolerancji linii; brak wiarygodnego profilu.')
+            raise DegenerateProfileError(f'Trójkąt {face} jest nierozróżnialny od krawędzi w tolerancji linii; brak wiarygodnego profilu.')
         crossings = []
         for a, b in zip(indices, np.roll(indices, -1)):
             if classified[a] == 0:
@@ -317,7 +331,7 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
             raise ProfileGeometryError('Interpolacja wysokości przekracza zakres float64.')
         spread = max(z for _, z in heights)-min(z for _, z in heights)
         if spread > HEIGHT_TOLERANCE_M:
-            raise ProfileGeometryError(f'Sprzeczne wysokości TIN przy t={value:.17g} m; trójkąty {[i for i, _ in heights]}, różnica {spread:.12g} m.')
+            raise ProfileGeometryError(f'Sprzeczne wysokości TIN przy domiarze {value:.17g} m; trójkąty {[i for i, _ in heights]}, różnica {spread:.12g} m.')
         if spread:
             notices.append(ProfileNotice('height_agreement',
                 'Zaakceptowana numeryczna różnica wysokości węzła; przyjęto wartość trójkąta o najmniejszym indeksie.',

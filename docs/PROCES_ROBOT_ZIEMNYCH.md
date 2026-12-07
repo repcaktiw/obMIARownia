@@ -25,7 +25,7 @@ run = run_earthworks(
 if run.complete:
     table = run.require_table()
     print(table.total_cut_volume, table.total_fill_volume, table.balance)
-    # 90000 m³, 0 m³, -90000 m³ (w granicy dokładności float64)
+    # 0 m³, 90000 m³, +90000 m³ (w granicy dokładności float64)
 else:
     for issue in run.issues:
         print(issue.station, issue.stage, issue.message)
@@ -45,15 +45,15 @@ granice prostych, łuków i klotoid wraz z kompletem przyczyn przy scaleniu.
 Nie przypisuje pikiety punktom PI leżącym poza osią, nie dodaje punktów
 niwelety i nie wybiera profilu po nazwie.
 
-`t_range` jest opcjonalnym **jawnym ograniczeniem** odchyłki poprzecznej,
+`t_range` jest opcjonalnym **jawnym ograniczeniem** domiaru do osi,
 przekazywanym obu profilom i porównaniu. `None` oznacza rzeczywisty zasięg
 pomiaru, bez nowej domyślnej szerokości. Przykładowe −20..20 m są zakresem
 scenariusza S1-F, nie ustawieniem domyślnym. Nie przycinamy automatycznie
 pomiaru do odniesienia, aby ukryć brak pokrycia. Modeli nie przekształcamy;
 muszą być w tym samym układzie planarnym i wysokościowym, w metrach.
 
-Układ E/N, dodatnia odchyłka w lewo względem rosnącego pikietażu. Pikiety,
-odchyłki, współrzędne i wysokości w m; pola w m²; objętości i bilans w m³.
+Układ E/N, dodatni domiar w prawo (ujemny w lewo) względem rosnącego pikietażu. Pikiety,
+domiary, współrzędne i wysokości w m; pola w m²; objętości i bilans w m³.
 Obliczenia nie zaokrąglają wartości do prezentacji. **Bilans = nasyp − wykop**.
 
 ## Kontrakt wyniku
@@ -61,7 +61,7 @@ Obliczenia nie zaokrąglają wartości do prezentacji. **Bilans = nasyp − wyko
 | Obiekt/pole | Zawartość |
 |---|---|
 | `EarthworksRun.axis`, `measurement_model`, `reference_model` | Wybrana oś i referencje do wejściowych Mesh; proces ich nie modyfikuje |
-| `settings` | Zweryfikowany zakres, krok, tryb, opcja punktów trasy i jawne ograniczenie t |
+| `settings` | Zweryfikowany zakres, krok, tryb, opcja punktów trasy i jawne ograniczenie domiarów |
 | `layout` | Oryginalny `SectionLayout`, z tolerancją scalania i pełną diagnostyką pikietowania |
 | `sections` | Jeden `EarthworksSection` na każdy wygenerowany przekrój, bez pomijania |
 | `section.frame` | Pikieta, pikieta geometryczna, powody dodania, położenie, styczna, normalna i komunikaty |
@@ -113,7 +113,7 @@ Potwierdzona wewnętrzna dziura jest łączona prostą z jawnym `gap_bridge`;
 pochodzenie odcinka i źródłowych trójkątów pozostaje dostępne. Rozłączne
 części nie są łączone. Luki nierozpoznane pozostają bez interpolacji.
 Skraje odniesienia są przedłużane do granic pomiaru spadkiem skrajnego
-dostępnego odcinka, niezależnie ku mniejszym i większym t. Wynik zachowuje
+dostępnego odcinka, niezależnie ku mniejszym i większym domiarom. Wynik zachowuje
 `reference_extrapolation`, źródłową podporę i diagnostykę przy przekroju;
 alert trafia również do przyległych odcinków tabeli. Pomiar pozostaje bez zmian.
 
@@ -158,9 +158,11 @@ test lokalnej linii diagnostycznej real2 A.
 
 | Przebieg | Wykop [m³] | Nasyp [m³] | Bilans [m³] |
 |---|---:|---:|---:|
-| DP1163F/A/odniesienie | 21028,687094 | 43,378815 | −20985,308279 |
-| JD3a/B/odniesienie | 1035,987645 | 9,217832 | −1026,769813 |
+| DP1163F/A/odniesienie | 43,378815 | 21028,687094 | +20985,308279 |
+| JD3a/B/odniesienie | 9,217832 | 1035,987645 | +1026,769813 |
 
+Kategorie tabeli powyżej uwzględniają korektę z 2026-12-07: pomiar nad
+odniesieniem oznacza nasyp. Liczby bezwzględne pozostały bez zmian.
 To rezultaty tego procesu i konkretnej siatki, **nie niezależnie potwierdzone
 objętości**. Dodanie/usunięcie przekrojów może je zmienić. Lokalne szczegóły
 pomiaru zapisano w ignorowanym `output/earthworks-process-observations.json`;
@@ -207,3 +209,13 @@ Przy wskazaniu brakującego katalogu danych i blokadzie odczytu `_DATA`/`_INFO`
 przez audit hook Pythona: **26 zaliczonych, 2 pominięte** testy lokalne real2.
 Nie uruchamiano GUI ani budowania EXE w tym etapie. Nie utworzono commita
 ani nie wykonano push.
+
+Aktualną konwencję domiarów i migrację historycznych wzorców opisuje
+[DOMIARY.md](DOMIARY.md). Nazwy pól API `.t` i `t_range` są zachowane.
+
+Aktualne definicje i interpretację wzorców zawiera
+[KLASYFIKACJA_ROBOT_ZIEMNYCH.md](KLASYFIKACJA_ROBOT_ZIEMNYCH.md).
+
+## Przekroje graniczne i zastępcze
+
+Proces domyślnie sprawdza przekroje graniczne i poszukuje zastępstwa pustego profilu. Oryginalny kilometraż tabeli jest oddzielony od rzeczywistej ramki pobrania. Szczegóły: [PROFILE_ZASTEPCZE.md](PROFILE_ZASTEPCZE.md).

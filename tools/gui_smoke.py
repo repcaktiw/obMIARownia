@@ -19,10 +19,15 @@ def wait(app,timeout=60):
 
 
 def capture(app,path):
-    app.update()
-    time.sleep(.25)
-    box = (app.winfo_rootx(),app.winfo_rooty(),app.winfo_rootx()+app.winfo_width(),app.winfo_rooty()+app.winfo_height())
-    ImageGrab.grab(bbox=box).save(path)
+    # Keep Tk alive while CTkTabview's delayed tab/layout callbacks settle.
+    deadline = time.monotonic()+.25
+    while time.monotonic() < deadline:
+        app.update()
+        time.sleep(.02)
+    # Capture this application's native frame even when another window covers
+    # it. Never capture unrelated desktop contents in the application's QA.
+    hwnd = int(str(app.tk.call('wm','frame',app._w)),0)
+    ImageGrab.grab(window=hwnd).save(path)
 
 
 if __name__ == '__main__':

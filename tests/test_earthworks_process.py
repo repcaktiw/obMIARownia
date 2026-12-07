@@ -10,13 +10,14 @@ from obmiarownia.alignment import load_alignment
 from obmiarownia.earthworks_process import EarthworksProcessError, run_earthworks
 from obmiarownia.landxml import load
 from obmiarownia.model import Mesh
+from reference_categories import stage2_categories
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT/'tests/data/cross_sections'
 RAW = (DATA/'reference-values.json').read_bytes()
 assert hashlib.sha256(RAW).hexdigest() == '4abf51d907b24ce7cb0acf03777cd422c59d308c38efa31ea11c12340693c455'
-GOLDEN = json.loads(RAW)
+GOLDEN = stage2_categories(json.loads(RAW))
 HASHES = {k.replace('\\','/'):v for k,v in GOLDEN['source_sha256'].items()}
 MANIFEST = json.loads((DATA/'tin_profiles/sources.json').read_bytes())
 LOCAL_DATA = Path(os.environ.get('OBMIAROWNIA_PROFILE_DATA_DIR',ROOT/'_DATA'))
@@ -58,8 +59,8 @@ def test_synt1_end_to_end_golden_volumes_fields_and_provenance(case,model,width,
     for section,row,station in zip(result.sections,table.rows,['0','250','500','750'],strict=True):
         areas = GOLDEN['sections'][f'{case}_{station}']['areas']
         assert section.areas is row.source
-        assert row.cut_area == pytest.approx(float(areas[cut_key]),abs=1e-4,rel=0)
         assert row.fill_area == pytest.approx(float(areas[fill_key]),abs=1e-4,rel=0)
+        assert row.cut_area == pytest.approx(float(areas[cut_key]),abs=1e-4,rel=0)
         assert section.status == 'valid' and section.frame.reasons
         assert section.comparison.measurement is section.measurement_profile
         assert section.comparison.reference is section.reference_profile
@@ -68,11 +69,11 @@ def test_synt1_end_to_end_golden_volumes_fields_and_provenance(case,model,width,
         assert all(p.vertices[0] == p.vertices[-1] for p in section.comparison.regions)
         assert all(edge.origin == 'tin' for p in section.comparison.regions
                    for edge in p.measurement_spans+p.reference_spans)
-    assert table.total_cut_volume == pytest.approx(float(expected['total'][cut_key]),abs=0.01,rel=0)
     assert table.total_fill_volume == pytest.approx(float(expected['total'][fill_key]),abs=0.01,rel=0)
+    assert table.total_cut_volume == pytest.approx(float(expected['total'][cut_key]),abs=0.01,rel=0)
     for row,saved in zip(table.rows[1:],expected['intervals'],strict=True):
-        assert row.interval.cut_volume == pytest.approx(float(saved[cut_key]),abs=0.01,rel=0)
         assert row.interval.fill_volume == pytest.approx(float(saved[fill_key]),abs=0.01,rel=0)
+        assert row.interval.cut_volume == pytest.approx(float(saved[cut_key]),abs=0.01,rel=0)
     # Saved, independently determined totals; no production-derived expected area.
     expected_balance = float(expected['total'][fill_key])-float(expected['total'][cut_key])
     assert table.balance == pytest.approx(expected_balance,abs=0.01,rel=0)
@@ -87,13 +88,13 @@ def test_synt2_bend_optional_characteristics_and_saved_volumes(vertices,width):
     prefix = 'synt2_fixed' if width else 'synt2_full'
     expected = GOLDEN['volumes'][prefix+('_with_bend' if vertices else '_without_bend')]
     assert [s.station for s in result.sections] == ([50,100.318563,150] if vertices else [50,150])
-    assert result.table.total_cut_volume == 0
-    assert result.table.total_fill_volume == pytest.approx(float(expected['total']['fill']),abs=0.01,rel=0)
-    assert result.table.balance > 0
+    assert result.table.total_fill_volume == 0
+    assert result.table.total_cut_volume == pytest.approx(float(expected['total']['cut']),abs=0.01,rel=0)
+    assert result.table.balance < 0
     if vertices:
         section = result.sections[1]
         saved = GOLDEN['sections']['synt2_fixed_100.318563']
-        assert section.frame.normal_en == pytest.approx(tuple(map(float,saved['positive_offset_normal_E_N'])),abs=1e-12,rel=0)
+        assert section.frame.normal_en == pytest.approx(tuple(-float(v) for v in saved['positive_offset_normal_E_N']),abs=1e-12,rel=0)
         assert {'segment_start','segment_end'} <= {r.kind for r in section.frame.reasons}
     else:
         assert all(r.kind not in ('segment_start','segment_end') for s in result.sections for r in s.frame.reasons)
@@ -127,8 +128,8 @@ def test_both_station_grids_and_non_grid_endpoint(tmp_path,mode,stations):
     r = rectangles([(-1,101,0,4,0)])
     result = run_earthworks(straight_axis(tmp_path,100),m,r,13,88,25,mode=mode)
     assert [s.station for s in result.sections] == stations
-    assert result.table.total_cut_volume == 600  # width 4 * difference 2 * length 75
-    assert result.table.balance == -600
+    assert result.table.total_fill_volume == 600  # width 4 * difference 2 * length 75
+    assert result.table.balance == 600
 
 
 def test_missing_middle_measurement_keeps_zero_and_both_neighbouring_alerts(tmp_path):
@@ -137,9 +138,9 @@ def test_missing_middle_measurement_keeps_zero_and_both_neighbouring_alerts(tmp_
     result = run_earthworks(straight_axis(tmp_path),m,r,0,50,25)
     assert result.complete and result.issues == ()
     assert [s.status for s in result.sections] == ['valid','measurement_missing','valid']
-    assert [s.areas.cut_area for s in result.sections] == [10,0,20]
-    assert [row.interval.cut_volume for row in result.table.rows[1:]] == [125,250]
-    assert result.table.total_cut_volume == 375 and result.table.balance == -375
+    assert [s.areas.fill_area for s in result.sections] == [10,0,20]
+    assert [row.interval.fill_volume for row in result.table.rows[1:]] == [125,250]
+    assert result.table.total_fill_volume == 375 and result.table.balance == 375
     assert result.sections[1].comparison.measurement_missing
     for row in result.table.rows[1:]:
         assert any(ref.section_index == 1 and ref.station == 25 and ref.diagnostic.code == 'missing_measurement'
@@ -152,10 +153,10 @@ def test_disconnected_measurement_parts_are_excluded_but_alerted(tmp_path):
     r = rectangles([(-1,51,-3,3,0)])
     result = run_earthworks(straight_axis(tmp_path),m,r,0,50,25)
     assert result.complete and all(s.status == 'measurement_disconnected' for s in result.sections)
-    assert result.table.total_cut_volume == 600  # (2+2) m * 3 m * 50 m
+    assert result.table.total_fill_volume == 600  # (2+2) m * 3 m * 50 m
     for section in result.sections:
         assert not section.areas.measurement_missing
-        assert section.areas.cut_area == 12
+        assert section.areas.fill_area == 12
         assert section.comparison.measurement_ranges == ((-3,-1),(1,3))
         assert all(s.origin == 'tin' for s in section.comparison.measurement_spans)
     assert any(ref.diagnostic.code == 'measurement:disconnected_measurement'
@@ -168,7 +169,7 @@ def test_internal_hole_bridge_and_source_provenance_survive_process(tmp_path):
     faces = GOLDEN['proposed_small_fixtures']['internal_hole']['faces_0based']
     m = Mesh('ring',points,faces,unit='meter')
     result = run_earthworks(straight_axis(tmp_path),m,rectangles([(-1,51,-3,3,0)]),0,50,25)
-    assert result.complete and result.table.total_cut_volume == 600
+    assert result.complete and result.table.total_fill_volume == 600
     middle = result.sections[1]
     assert any(s.origin == 'gap_bridge' for s in middle.comparison.measurement_spans)
     assert all(s.origin == 'tin' for f in middle.measurement_profile.fragments for s in f.spans)
@@ -180,8 +181,8 @@ def test_reference_edge_extension_contributes_to_fields_volumes_and_alerts(tmp_p
     result = run_earthworks(straight_axis(tmp_path),rectangles([(-1,51,-3,3,3)]),
                            rectangles([(-1,51,-2,2,0)]),0,50,25)
     assert result.complete and result.issues == ()
-    assert all(s.status == 'valid' and s.areas.cut_area == 18 for s in result.sections)
-    assert result.table.total_cut_volume == 900 and result.table.balance == -900
+    assert all(s.status == 'valid' and s.areas.fill_area == 18 for s in result.sections)
+    assert result.table.total_fill_volume == 900 and result.table.balance == 900
     assert all(len(s.comparison.reference_extensions) == 2 for s in result.sections)
     for row in result.table.rows[1:]:
         assert {ref.diagnostic.code for ref in row.interval.diagnostics} >= {
@@ -196,23 +197,23 @@ def test_missing_reference_in_middle_is_not_omitted_or_reclassified_as_missing_m
     assert [s.status for s in result.sections] == ['valid','incomplete','valid']
     assert result.table is None and [issue.station for issue in result.issues] == [25]
     assert not result.sections[1].comparison.measurement_missing
-    assert result.sections[0].areas.cut_area == result.sections[2].areas.cut_area == 10
+    assert result.sections[0].areas.fill_area == result.sections[2].areas.fill_area == 10
     with pytest.raises(EarthworksProcessError,match='Pikieta 25 m.*spadku'):
         result.require_table()
 
 
-def test_sloping_reference_extensions_are_included_in_cut_fill_and_balance(tmp_path):
+def test_sloping_reference_extensions_are_included_in_fill_cut_and_balance(tmp_path):
     m = rectangles([(-1,51,0,10,10)])
     # Reference H=3+N, originally only N=2..8; it extrapolates to0 and10.
     r = Mesh('sloping reference',[(-1,2,5),(51,2,5),(51,8,11),(-1,8,11)],
              [[0,1,2],[0,2,3]],unit='meter')
     result = run_earthworks(straight_axis(tmp_path),m,r,0,50,25)
     assert result.complete
-    assert all(s.areas.cut_area == pytest.approx(24.5,abs=1e-12) for s in result.sections)
-    assert all(s.areas.fill_area == pytest.approx(4.5,abs=1e-12) for s in result.sections)
-    assert result.table.total_cut_volume == pytest.approx(1225,abs=1e-10)
-    assert result.table.total_fill_volume == pytest.approx(225,abs=1e-10)
-    assert result.table.balance == pytest.approx(-1000,abs=1e-10)
+    assert all(s.areas.fill_area == pytest.approx(24.5,abs=1e-12) for s in result.sections)
+    assert all(s.areas.cut_area == pytest.approx(4.5,abs=1e-12) for s in result.sections)
+    assert result.table.total_fill_volume == pytest.approx(1225,abs=1e-10)
+    assert result.table.total_cut_volume == pytest.approx(225,abs=1e-10)
+    assert result.table.balance == pytest.approx(1000,abs=1e-10)
     for index,row in enumerate(result.table.rows[1:],start=1):
         for side in ('left','right'):
             refs = [ref for ref in row.interval.diagnostics if ref.diagnostic.code == f'reference:extrapolated_{side}']
@@ -224,7 +225,7 @@ def test_valid_zero_is_distinct_from_missing_measurement(tmp_path):
     result = run_earthworks(straight_axis(tmp_path),model,model,0,50,25)
     assert result.complete and result.table.balance == 0
     assert all(s.status == 'valid' and not s.areas.measurement_missing for s in result.sections)
-    assert all(s.comparison.cut_area == s.comparison.fill_area == 0 for s in result.sections)
+    assert all(s.comparison.fill_area == s.comparison.cut_area == 0 for s in result.sections)
 
 
 def test_characteristic_on_regular_station_preserves_all_reasons(tmp_path):
@@ -239,7 +240,7 @@ def test_characteristic_on_regular_station_preserves_all_reasons(tmp_path):
     result = run_earthworks(load_alignment(path),m,r,0,50,25,include_vertices=True)
     assert [s.station for s in result.sections] == [0,25,50]
     assert {'regular','segment_start','segment_end'} <= {r.kind for r in result.sections[1].frame.reasons}
-    assert result.table.total_cut_volume == 400
+    assert result.table.total_fill_volume == 400
 
 
 def test_bad_tin_reports_each_station_without_losing_other_model(tmp_path):
@@ -259,7 +260,7 @@ def test_table_overflow_is_not_presented_as_success(tmp_path):
     assert result.table is None and not result.complete
     issue, = result.issues
     assert issue.stage == 'table' and issue.station is None
-    assert all(s.areas.cut_area == pytest.approx(1e308,rel=1e-14) for s in result.sections)
+    assert all(s.areas.fill_area == pytest.approx(1e308,rel=1e-14) for s in result.sections)
 
 
 @pytest.mark.parametrize('kwargs', [dict(step=0),dict(start=30,end=20),dict(mode='other'),
@@ -296,7 +297,7 @@ def test_local_real2_full_process(axis_name,model_index,axis_hash_file):
         if section.status == 'incomplete':
             assert section.areas is None and not section.comparison.complete
         elif section.status == 'measurement_missing':
-            assert section.areas.measurement_missing and section.areas.cut_area == section.areas.fill_area == 0
+            assert section.areas.measurement_missing and section.areas.fill_area == section.areas.cut_area == 0
     assert (result.table is None) == bool(result.issues)
     if result.complete:
         assert len(result.table.rows) == len(result.sections)

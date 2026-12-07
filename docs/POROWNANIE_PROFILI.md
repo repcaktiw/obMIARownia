@@ -7,11 +7,12 @@ Nie dodano GUI, DXF, raportu ani nowego silnika objętości.
 
 ## Konwencje i potwierdzone źródła zasad
 
-- E/N i dodatnie t w lewo względem rosnącej pikiety pochodzą z `SectionFrame`
+- E/N i dodatni domiar w prawo względem rosnącej pikiety pochodzą z `SectionFrame`
   w `stationing.py`. Porównanie nie odwraca kierunku ani nie zmienia początku t.
-- **Wykop: H_pomiar > H_odniesienie; nasyp: H_pomiar < H_odniesienie.**
-  To konwencja `tests/data/cross_sections/README.md`, „Konwencje scenariuszy”,
-  i zabezpieczonych wzorców etapu 2, potwierdzona w obecnym wymaganiu użytkownika.
+- **Nasyp: H_pomiar > H_odniesienie; wykop: H_pomiar < H_odniesienie.**
+  Równe rzędne nie tworzą obszaru ani pola. To obowiązująca decyzja użytkownika
+  z 2026-12-07; zastępuje odwrotne nazwy z etapu 2. Oryginalne wzorce
+  zachowano, a testy jawnie zamieniają ich kategorie bez zmiany geometrii.
   Role modeli podaje wywołujący, bez wnioskowania z nazw.
 - Domknięcie pionowe na granicach porównywanego obszaru odpowiada opisowi
   wielokątów we wzorcach oraz bieżącej decyzji użytkownika. Zakres bierze się
@@ -27,10 +28,9 @@ Nie dodano GUI, DXF, raportu ani nowego silnika objętości.
 - Projekt GUI jest kontekstem prezentacji, a nie wzorcem liczbowym. Nie
   znaleziono osobnej, wiążącej specyfikacji warstw/encji DXF; zachowujemy
   pochodzenie geometrii potrzebne do późniejszego odróżnienia linii.
-- Terminologia dotychczasowego **raportu hałd** (`docs/RAPORT_POMIAROWY.md`)
-  jest inna: „Wykop” oznacza tam objętość poniżej odniesienia. Nie przenosimy
-  tej nazwy do robót ziemnych i nie zmieniamy zachowania hałd. Nowe API
-  realizuje potwierdzoną konwencję wzorców przekrojów.
+- Nie zmieniamy zachowania, raportu ani algorytmów modułu „Różnica modeli”.
+  Zmiana dotyczy klasyfikacji obszarów przekrojowych; tabela otrzymuje już
+  poprawnie nazwane pola. Bilans nadal wynosi nasyp minus wykop.
 
 ## API
 
@@ -59,14 +59,14 @@ Obie linie muszą mieć identyczny środek i kierunek po normalizacji wykonanej
 przez `intersect_tin`. Przy dwóch `SectionFrame` ich pikiety muszą być równe.
 Nie transformujemy układów ani nie uzgadniamy CRS; modele muszą być już
 w tym samym układzie planarnym i wysokościowym. Wymagane są jednostki metrów.
-Opcjonalny `t_range=(a,b)` jest skończonym, rosnącym zakresem t; ogranicza
+Opcjonalny `t_range=(a,b)` jest skończonym, rosnącym zakresem domiarów; ogranicza
 rzeczywiste pokrycie pomiaru, nigdy go nie rozszerza.
 
 | Pole `ProfileComparison` | Znaczenie |
 |---|---|
 | `measurement`, `reference` | Oryginalne profile z pełnym pochodzeniem TIN, punktami styczności i diagnostyką |
 | `measurement_spans`, `reference_spans` | Uporządkowane odcinki źródłowe oraz ewentualne mostki przez potwierdzone dziury; nie modyfikują źródeł |
-| `measurement_ranges` | Przedziały obliczenia wynikające z pomiaru po dozwolonych mostkach i ograniczeniu t |
+| `measurement_ranges` | Przedziały obliczenia wynikające z pomiaru po dozwolonych mostkach i ograniczeniu domiarów |
 | `compared_ranges` | Część tych przedziałów faktycznie pokryta odniesieniem |
 | `gap_treatments` | Rola modelu, oryginalny `ProfileGap` z topologią i akcja: `bridged`, `excluded`, `unresolved` |
 | `uncompared_ranges` | Przedziały pomiaru nadal bez odniesienia po dozwolonych uzupełnieniach; bez pola |
@@ -134,7 +134,7 @@ g = (H_1 − H_0) / (t_1 − t_0)          [m/m]
 H(t) = H_kotwicy + g * (t − t_kotwicy) [m]
 ```
 
-Przy dolnej granicy t kotwicą jest początek pierwszego odcinka, przy górnej
+Przy dolnej granicy domiaru kotwicą jest początek pierwszego odcinka, przy górnej
 koniec ostatniego. Mogą mieć różne spadki. Nie wyznaczamy spadku z mostka
 przez dziurę ani z pojedynczego punktu. Oryginalny `reference` pozostaje
 bez zmian, tak samo cały profil pomiaru. Dodane odcinki są w
@@ -145,10 +145,11 @@ bez zmian, tak samo cały profil pomiaru. Dodane odcinki są w
 - `span` z `origin='reference_extrapolation'` i pustym `face_indices`;
 - `source_span`: rzeczywisty odcinek TIN odniesienia będący podporą spadku;
 - `anchor`: źródłowy punkt krańcowy oraz `slope`: spadek dH/dt;
-- `side`: `left` dla przedłużenia ku mniejszym t, `right` ku większym t.
+- `side`: `left` dla przedłużenia ku mniejszym domiarom, `right` ku większym domiarom.
 
-Są to strony **wykresu t,H**, nie strony drogi: zgodnie z konwencją osi
-dodatnie t jest fizycznie w lewo od drogi. Syntetyczne punkty ekstrapolacji
+Dla ramek osi są to również fizyczne strony trasy: ujemny domiar jest
+w lewo, dodatni w prawo względem rosnącego pikietażu. Przy samym `SectionLine`
+wywołujący odpowiada za skierowanie normalnej w prawo. Syntetyczne punkty ekstrapolacji
 nie mają ściany TIN (`height_face_index=-1`); kotwica zachowuje prawdziwe
 pochodzenie. `ComparedSpan.source_span` w regionie wskazuje na dodany span;
 odpowiadający mu rekord `ReferenceExtension` zachowuje źródłową podporę.
@@ -169,11 +170,11 @@ Obie strony są oceniane niezależnie. Brak pomiaru nadal daje jawne pola 0
 i alert, bez tworzenia ekstrapolacji i bez zmiany sąsiednich objętości.
 
 Kontrole analityczne: dla M=10, R=3+t na [0,10] przecięcie jest w t=7,
-wykop 7·7/2=24,5 m², nasyp 3·3/2=4,5 m². Wynik jest ten sam przy
+nasyp 7·7/2=24,5 m², wykop 3·3/2=4,5 m². Wynik jest ten sam przy
 źródłowym zakresie R=[2,10], [0,8] lub [2,8], po właściwym przedłużeniu.
-Dla R=3−t wykop wynosi 120 m², dla R=3: 70 m². Dla stałych takich pól
-na pikietach 0,25,50 m wariant R=3+t daje 1225 m³ wykopu, 225 m³ nasypu
-i bilans −1000 m³. Wartości pochodzą z równań prostych i pól figur,
+Dla R=3−t nasyp wynosi 120 m², dla R=3: 70 m². Dla stałych takich pól
+na pikietach 0,25,50 m wariant R=3+t daje 1225 m³ nasypu, 225 m³ wykopu
+i bilans +1000 m³. Wartości pochodzą z równań prostych i pól figur,
 nie z kodu produkcyjnego.
 
 ## Przecięcia, obszary i precyzja
@@ -298,3 +299,9 @@ brakującego katalogu lokalnego: **88 zaliczonych, 3 pominięte** w testach
 porównania i procesu. To jawne pominięcia real2, nie zaliczone kontrole.
 Nie zmieniono oryginalnego pomiaru, triangulacji, tolerancji, danych źródłowych,
 wzorców ani reguły zera przy całkowitym braku pomiaru. Nie tworzono commita.
+
+Aktualną konwencję domiarów i migrację historycznych wzorców opisuje
+[DOMIARY.md](DOMIARY.md). Nazwy pól API `.t` i `t_range` są zachowane.
+
+Korektę kategorii, migrację wzorców i kontrolę real2 opisuje
+[KLASYFIKACJA_ROBOT_ZIEMNYCH.md](KLASYFIKACJA_ROBOT_ZIEMNYCH.md).

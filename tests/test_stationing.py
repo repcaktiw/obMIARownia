@@ -180,11 +180,11 @@ def test_explicit_resource_and_float_resolution_limits(tmp_path):
 
 
 @pytest.mark.parametrize('points,tangent,normal,center', [
-    (((2, 3), (102, 3)), (1, 0), (0, 1), (27, 3)),
-    (((2, 3), (2, 103)), (0, 1), (-1, 0), (2, 28)),
-    (((2, 3), (62, 83)), (0.6, 0.8), (-0.8, 0.6), (17, 23)),
+    (((2, 3), (102, 3)), (1, 0), (0, -1), (27, 3)),
+    (((2, 3), (2, 103)), (0, 1), (1, 0), (2, 28)),
+    (((2, 3), (62, 83)), (0.6, 0.8), (0.8, -0.6), (17, 23)),
 ])
-def test_position_and_left_normal_on_line(tmp_path, points, tangent, normal, center):
+def test_position_and_right_normal_on_line(tmp_path, points, tangent, normal, center):
     axis = make_axis(tmp_path, origin=-10, points=points)
     frame = locate_section(axis, 15)
     assert frame.center_en == pytest.approx(center, abs=1e-12)
@@ -212,7 +212,7 @@ def test_independent_stage2_frames(dataset, local):
         assert frame.station == float(wanted['station'])
         assert frame.center_en == pytest.approx(tuple(map(float, wanted['center_E_N'])), abs=1e-8, rel=0)
         assert frame.tangent_en == pytest.approx(tuple(map(float, wanted['tangent_E_N'])), abs=1e-11, rel=0)
-        assert frame.normal_en == pytest.approx(tuple(map(float, wanted['positive_offset_normal_E_N'])), abs=1e-11, rel=0)
+        assert frame.normal_en == pytest.approx(tuple(-float(v) for v in wanted['positive_offset_normal_E_N']), abs=1e-11, rel=0)
     assert axis.segments == before
     assert set(axis.notices) <= set(layout.notices)
     if dataset == 'synt2':
@@ -263,7 +263,7 @@ def test_xy_and_station_joint_discrepancies_remain_visible(tmp_path):
     frame = locate_section(axis, 50.0000003)
     assert frame.station == 50.0000003 and frame.geometry_station == 50
     assert frame.center_en == (50, 0)
-    assert frame.normal_en == pytest.approx((-1/sqrt(2), 1/sqrt(2)), abs=1e-14)
+    assert frame.normal_en == pytest.approx((1/sqrt(2), -1/sqrt(2)), abs=1e-14)
     assert set(axis.notices) <= set(frame.notices)
     assert {'joint_endpoint_choice', 'station_matched_to_joint'} <= {n.code for n in frame.notices}
     assert axis.segments == before
@@ -286,7 +286,7 @@ def test_collinear_forward_joint_is_unambiguous(tmp_path):
     axis = make_axis(tmp_path, points=((0, 0), (10, 0), (20, 0)))
     frame = locate_section(axis, 10)
     assert frame.center_en == (10, 0)
-    assert frame.tangent_en == (1, 0) and frame.normal_en == (0, 1)
+    assert frame.tangent_en == (1, 0) and frame.normal_en == (0, -1)
 
 
 def test_bisector_on_regular_grid_without_optional_vertices(tmp_path):
@@ -295,7 +295,7 @@ def test_bisector_on_regular_grid_without_optional_vertices(tmp_path):
     frame = layout.sections[1]
     assert frame.center_en == (0, 10)
     assert frame.tangent_en == pytest.approx((-1/sqrt(2), 1/sqrt(2)), abs=1e-14)
-    assert frame.normal_en == pytest.approx((-1/sqrt(2), -1/sqrt(2)), abs=1e-14)
+    assert frame.normal_en == pytest.approx((1/sqrt(2), 1/sqrt(2)), abs=1e-14)
     assert {r.kind for r in frame.reasons} == {'regular'}
     # A numerically equivalent requested station is reported, not silently moved.
     matched = locate_section(axis, 10+2e-7)

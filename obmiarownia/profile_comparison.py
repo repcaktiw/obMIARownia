@@ -1,6 +1,6 @@
 """Closed cut/fill regions between two source profiles, in t,H metres.
 
-Cut is measurement above reference; fill is measurement below reference.
+Fill is measurement above reference; cut is measurement below reference.
 Only topologically proven interior holes are bridged. Exterior reference ends
 extend at the slope of their last available source span, clipped to measured
 domains. Measurement components are never joined by this extrapolation.
@@ -55,7 +55,7 @@ class EarthworksRegion:
 
 @dataclass(frozen=True)
 class ReferenceExtension:
-    side: str  # left=min(t), right=max(t) on the plot, not physical road sides
+    side: str  # left=min(t), right=max(t); physical sides for a SectionFrame
     span: ProfileSpan  # origin=reference_extrapolation, no source TIN face
     anchor: ProfilePoint
     slope: float  # dH/dt, m/m
@@ -164,7 +164,7 @@ def _prepare(profile, spans, role, interest, diagnostics):
             message = 'Nie uzupełniono przerwy; brak potwierdzonej reguły lub jednoznacznej topologii.'
         treatments.append(GapTreatment(role, gap, action))
         diagnostics.append(SectionDiagnostic(f'{role}:{code}',
-            f'{role}, t=[{gap.t_start:.17g}, {gap.t_end:.17g}] m: {message}'))
+            f'{role}, domiar=[{gap.t_start:.17g}, {gap.t_end:.17g}] m: {message}'))
     return tuple(sorted((*spans, *added), key=lambda s: s.start.t)), tuple(treatments)
 
 
@@ -221,9 +221,9 @@ def _extend_reference(prepared, source, domain, diagnostics):
         for extension in side_extensions:
             span = extension.span
             diagnostics.append(SectionDiagnostic(f'reference:extrapolated_{side}',
-                f'Ekstrapolacja odniesienia do {"mniejszych" if side == "left" else "większych"} t, '
-                f't=[{span.start.t:.17g}, {span.end.t:.17g}] m, '
-                f'spadek dH/dt={slope:.17g}; osobna geometria reference_extrapolation.'))
+                f'Ekstrapolacja odniesienia do {"mniejszych" if side == "left" else "większych"} domiarów, '
+                f'domiar=[{span.start.t:.17g}, {span.end.t:.17g}] m, '
+                f'spadek [m/m]={slope:.17g}; osobna geometria reference_extrapolation.'))
     return tuple(sorted((*prepared, *(e.span for e in extensions)), key=lambda s: s.start.t)), tuple(extensions)
 
 
@@ -237,7 +237,7 @@ class _Cell:
 
 def _cell(lo, hi, m0, m1, r0, r1, m, r):
     d0, d1 = _finite(m0-r0, 'Różnica H'), _finite(m1-r1, 'Różnica H')
-    kind = 'cut' if d0 > 0 or d1 > 0 else 'fill'
+    kind = 'fill' if d0 > 0 or d1 > 0 else 'cut'
     area = _finite(((abs(d0)/2)+(abs(d1)/2))*(hi-lo), 'Pole [m²]')
     if area == 0:
         raise ProfileComparisonError('Niezerowy obszar nie jest rozróżnialny w precyzji float64.')
@@ -279,7 +279,7 @@ def _sum(values):
 
 def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
                      t_range: tuple[float, float] | None = None) -> ProfileComparison:
-    """Compare a common section; positive differences are cut, negative fill.
+    """Compare a common section; positive differences are fill, negative cut.
 
     Range defaults to the measured spans, never an arbitrary section width.
     An explicit range clips that domain. Close vertically at each boundary.
@@ -292,7 +292,7 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
     """
     m, r = _source_spans(measurement), _source_spans(reference)
     if measurement.line != reference.line:
-        raise ProfileComparisonError('Profile muszą mieć identyczny środek i kierunek E/N; bez transformacji lub odwracania t.')
+        raise ProfileComparisonError('Profile muszą mieć identyczny środek i kierunek E/N; bez transformacji lub odwracania domiarów.')
     if (measurement.frame is not None and reference.frame is not None
             and measurement.frame.station != reference.frame.station):
         raise ProfileComparisonError('Profile pochodzą z różnych pikiet.')
@@ -301,10 +301,10 @@ def compare_profiles(measurement: TerrainProfile, reference: TerrainProfile, *,
         try:
             lo, hi = t_range
         except (ValueError, TypeError) as exc:
-            raise ProfileComparisonError('Zakres t wymaga dwóch liczb.') from exc
-        window = _finite(lo, 'Początek t'), _finite(hi, 'Koniec t')
+            raise ProfileComparisonError('Zakres domiarów wymaga dwóch liczb.') from exc
+        window = _finite(lo, 'Minimalny domiar'), _finite(hi, 'Maksymalny domiar')
         if window[1] <= window[0]:
-            raise ProfileComparisonError('Zakres t musi być rosnący.')
+            raise ProfileComparisonError('Zakres domiarów musi być rosnący.')
     diagnostics = [SectionDiagnostic(f'{role}:{n.code}', n.message)
                    for role, p in (('measurement', measurement), ('reference', reference)) for n in p.notices]
     hull = ((m[0].start.t, m[-1].end.t),) if m else ()

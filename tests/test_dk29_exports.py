@@ -70,7 +70,7 @@ def compare_frame(frame, expected):
     tolerances = reference()['tolerances']
     assert frame.center_en == pytest.approx(expected['center_en'], abs=tolerances['test_coordinates_m'], rel=0)
     for field in ('tangent_en', 'normal_en'):
-        assert getattr(frame, field) == pytest.approx(expected[field], abs=tolerances['test_unit_vectors'], rel=0)
+        assert getattr(frame, field) == pytest.approx([(-1 if field == 'normal_en' else 1)*v for v in expected[field]], abs=tolerances['test_unit_vectors'], rel=0)
     assert frame.segment_indices == tuple(expected['segment_indices'])
     assert frame.geometry_station == pytest.approx(expected['geometry_station'], abs=1e-9, rel=0)
 
@@ -100,7 +100,7 @@ def test_portable_formats_keep_geometry_and_value_provenance(label):
     frame = locate_section(axis, 15)
     assert frame.center_en == pytest.approx((10*sin(.5), 10-10*cos(.5)), abs=1e-12, rel=0)
     assert frame.tangent_en == pytest.approx((cos(.5), sin(.5)), abs=1e-14, rel=0)
-    assert frame.normal_en == pytest.approx((-sin(.5), cos(.5)), abs=1e-14, rel=0)
+    assert frame.normal_en == pytest.approx((sin(.5), -cos(.5)), abs=1e-14, rel=0)
     assert path.read_bytes() == before
 
 
@@ -130,7 +130,7 @@ def test_angular_units_do_not_determine_direction_convention_or_override_xy():
         radians(float(dict(civil.segments[2].attributes)['theta'])), abs=1e-15, rel=0)
     for axis in (ir, civil, geo):
         assert locate_section(axis, 5).tangent_en == (1, 0)
-        assert locate_section(axis, 5).normal_en == (0, 1)
+        assert locate_section(axis, 5).normal_en == (0, -1)
     # Civil's off-axis Curve.PI remains metadata and does not become an axis point.
     arc = civil.segments[1]
     assert (arc.pi.e, arc.pi.n) == (10, 0)
@@ -190,7 +190,7 @@ def test_own_joint_has_incoming_bisector_and_outgoing_directions(label):
         frame = locate_section(axis, boundary+offset)
         assert frame.segment_indices == indices
         assert frame.tangent_en == pytest.approx(tuple(map(float, expected['tangents'][state])), abs=2e-10, rel=0)
-        assert frame.normal_en == pytest.approx(tuple(map(float, expected['normal_en'][state])), abs=2e-10, rel=0)
+        assert frame.normal_en == pytest.approx(tuple(-float(v) for v in expected['normal_en'][state]), abs=2e-10, rel=0)
         if offset == 0:
             assert frame.center_en == pytest.approx(tuple(map(float, expected['center_en'])), abs=1e-8, rel=0)
 
@@ -206,7 +206,7 @@ def test_same_numeric_station_can_choose_different_segment_or_joint(control_inde
         frame = locate_section(load_alignment(fixture('joint-'+label+'.xml')), float(control['station_m']))
         assert frame.segment_indices == {'incoming': (0,), 'joint': (0, 1), 'outgoing': (1,)}[state]
         assert frame.center_en == pytest.approx(tuple(map(float, control['center_en'])), abs=1e-8, rel=0)
-        assert frame.normal_en == pytest.approx(tuple(map(float, case['normal_en'][state])), abs=2e-10, rel=0)
+        assert frame.normal_en == pytest.approx(tuple(-float(v) for v in case['normal_en'][state]), abs=2e-10, rel=0)
     assert len(set(expected_states)) == 2  # a real change of classification, not just float noise
 
 

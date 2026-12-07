@@ -1,6 +1,6 @@
 """Plan frames for lines, circular arcs and clothoids, independent of TIN/GUI.
 
-Coordinates and unit vectors use E,N. Positive offset is to the left along
+Coordinates and unit vectors use E,N. Positive offset is to the right along
 increasing chainage: point(t) = center_en + t * normal_en. No profile heights,
 TIN intersections, areas or volumes are evaluated here.
 """
@@ -43,6 +43,11 @@ class Station:
 
 @dataclass(frozen=True)
 class SectionFrame:
+    """E/N frame: normal_en points RIGHT along increasing station.
+
+    P = center_en + offset * normal_en; negative offset is physical left.
+    This supersedes the historical left-positive reference data convention.
+    """
     station: float
     geometry_station: float
     center_en: tuple[float, float]
@@ -175,7 +180,7 @@ def generate_stations(axis: Alignment, start: float, end: float, step: float, *,
 
 
 def locate_section(axis: Alignment, station: float) -> SectionFrame:
-    """Plan center and left normal; use the incoming endpoint at a joint.
+    """Plan center and right normal; use the incoming endpoint at a joint.
 
     Numeric matching within JOINT_TOLERANCE_M is reported via geometry_station
     and notices, without changing station or either source segment. At a joint
@@ -188,7 +193,7 @@ def locate_section(axis: Alignment, station: float) -> SectionFrame:
 
     def frame(center, tangent, indices, geometry_station=station):
         return SectionFrame(station, geometry_station, center, tangent,
-                            (-tangent[1], tangent[0]), indices, reason, tuple(notices))
+                            (tangent[1], -tangent[0]), indices, reason, tuple(notices))
 
     first, last = axis.segments[0], axis.segments[-1]
     for boundary, value, point, segment in [
