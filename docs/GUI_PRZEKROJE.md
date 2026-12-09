@@ -1,5 +1,9 @@
 # GUI: Różnica modeli i Przekroje poprzeczne
 
+Aktualny zwarty układ i pomiary powierzchni wykresu:
+[GUI_UKLAD02.md](GUI_UKLAD02.md). Nagłówek zawiera menu **Projekt**,
+a domyślną zakładką przekrojów jest **Przekrój**.
+
 ## Uruchomienie i pierwszy przebieg
 
 Uruchom źródła istniejącym środowiskiem projektu:
@@ -37,10 +41,10 @@ raportów znajduje się w `output/report-build`.
    kilometrażu przekrojów. Błędy geometrii czynnej części TIN mogą zostać zgłoszone
    dopiero podczas przecięć. Jednostki muszą być jawnie w metrach; dane
    powinny mieć zgodny CRS i datum wysokościowe. GUI nie transformuje układów.
-6. Wybierz wiersz tabeli. Zakładka **Przekrój** pokazuje dokładnie ten sam
+6. Wybierz kilometraż z listy nad wykresem albo wiersz tabeli. Zakładka **Przekrój** pokazuje dokładnie ten sam
    indeks wyniku; dwuklik w tabeli otwiera tę zakładkę. Przyciski poprzedni/
    następny przesuwają wybór według kolejności kilometrażu.
-7. **Raport PDF…** lub **Raport XLSX…** nad tabelą pozwala wybrać plik
+7. **PDF…** lub **XLSX…** w pasku wyników pozwala wybrać plik
    docelowy. Raport zawiera tabelę i sumy do dwóch miejsc po przecinku.
    Brak wyniku pozostaje pusty / oznaczony `—`, bez przeliczania odcinków.
 
@@ -91,9 +95,10 @@ Zmianę kontraktu i odczyt historycznych wzorców opisuje
 
 Legenda znajduje się pod płótnem, poza geometrią. Opis skali podaje stosunek
 liczby pikseli na metr H do liczby pikseli na metr domiaru, aktualizowany po zmianie
-rozmiaru. To stosunek skal widoku, nie skala wydruku. Przy małym oknie widok
-przekroju jest przewijany pionowo i zachowuje minimalną wysokość płótna
-340 px. Tabela nadal ma oba paski przewijania. Panel danych można ukryć.
+rozmiaru. To stosunek skal widoku, nie skala wydruku. Wykres wypełnia
+dostępną przestrzeń bez osobnego przewijania i stałego minimum 340 px.
+Legenda pokazuje także nieobecne w danym przekroju kategorie i zawija się
+do kolejnych wierszy. Tabela nadal ma oba paski przewijania. Panel danych można ukryć.
 
 Wykop, nasyp i bilans mają osobne pola z jednostkami m³, separatorami
 tysięcy oraz jawnym znakiem bilansu. Przy braku kompletnej tabeli wszystkie
@@ -162,9 +167,9 @@ tworzenia wierszy i rysowania w wątku Tk nie został zmierzony; brak stronicowa
 
 Przycisk **Eksport DXF…** zapisuje wszystkie przekroje kompletnego wyniku do
 osobnych plików 2D i 3D. [Układ, warstwy i ograniczenia](EKSPORT_DXF.md).
-Pasek nad modułem umożliwia [zapis i otwarcie projektu `.obmiar`](PROJEKT_GUI.md),
+Menu **Projekt** w nagłówku umożliwia [zapis i otwarcie projektu `.obmiar`](PROJEKT_GUI.md),
 także przeglądanie wyników bez XML oraz ochronę niezapisanych zmian.
-Przyciski **Raport PDF…** i **Raport XLSX…** eksportują bieżący wynik lub
+Przyciski **PDF…** i **XLSX…** eksportują bieżący wynik lub
 otwarty snapshot, także bez źródłowych XML. [Zasady raportowania](RAPORT_ROBOT_ZIEMNYCH.md).
 Nie dodano zakładki planu ani edytora przekrojów.
 Eksporty dotychczasowego modułu pozostają dostępne po powrocie do Różnicy modeli.

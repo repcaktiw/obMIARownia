@@ -17,21 +17,11 @@ class ProjectPanelMixin:
         self.project = ProjectSession()
         self.prepared_context = None
         self.prepared_paths = {}
-        self.project_bar = ctk.CTkFrame(self,fg_color='transparent')
-        self.project_bar.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,5))
-        # Do not relocate CTk widgets with tkinter.grid_configure: it bypasses
-        # ScrollableFrame's outer wrapper and CTk's saved scaling arguments.
-        self.grid_rowconfigure(0,weight=0);self.grid_rowconfigure(1,weight=1)
-        self.project_buttons = []
-        for column,(label,command) in enumerate((('Nowy projekt',self.new_project),
-                ('Otwórz projekt…',self.open_project),('Zapisz projekt',self.save_project),
-                ('Zapisz projekt jako…',lambda:self.save_project(as_new=True)))):
-            self.project_bar.grid_columnconfigure(column,weight=1)
-            button = self.app.button(self.project_bar,label,command,width=130)
-            button.grid(row=0,column=column,sticky='ew',padx=3)
-            self.project_buttons.append(button)
-        self.project_label = self.app.label(self.project_bar,'',anchor='w',justify='left',wraplength=790)
-        self.project_label.grid(row=1,column=0,columnspan=4,sticky='ew',padx=5,pady=3)
+        self.project_actions = self.app.project_menu
+        self.project_actions.set_actions((('Nowy projekt    Ctrl+N',self.new_project),
+                ('Otwórz projekt…    Ctrl+O',self.open_project),('Zapisz projekt    Ctrl+S',self.save_project),
+                ('Zapisz projekt jako…    Ctrl+Shift+S',lambda:self.save_project(as_new=True))))
+        self.project_label = self.app.project_label
         self.project_caption()
 
     def project_caption(self):

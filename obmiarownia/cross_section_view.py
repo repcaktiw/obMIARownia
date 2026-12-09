@@ -9,7 +9,7 @@ from matplotlib.colors import to_hex
 from .cross_section_ui import section_status,format_chainage
 
 
-def draw_section(ax, section, dark=False):
+def draw_section(ax, section, dark=False, *, show_title=True):
     bg, fg = ('#1B2732','#EDF3F5') if dark else ('#FFFFFF','#172832')
     ax.clear()
     ax.set_facecolor(bg)
@@ -73,10 +73,10 @@ def draw_section(ax, section, dark=False):
         if not comp.complete: title += ' (pola częściowe)'
     elif getattr(section,'areas',None) is not None:
         title+=f'\nWykop {section.areas.cut_area:.3f} m² · Nasyp {section.areas.fill_area:.3f} m²'
-    ax.set_title(title,color=fg,fontsize=11)
+    if show_title:ax.set_title(title,color=fg,fontsize=11)
 
 
-def legend_items(ax):
+def legend_items(ax, *, complete=False, dark=False):
     """Separate legend widgets, outside data axes even in a small window."""
     items = []
     for handle,label in zip(*ax.get_legend_handles_labels()):
@@ -90,6 +90,19 @@ def legend_items(ax):
             color = to_hex(handle.get_color()) if hasattr(handle,'get_color') else to_hex(handle.get_facecolor()[0])
             symbol = '●' if 'kontakt' in label else '┆'
         items.append((symbol,label,color))
+    if complete:
+        # A stable key for every drawing style, including absent categories.
+        measurement = '#ed9853' if dark else '#a54b12'
+        reference = '#75c9ff' if dark else '#1764a0'
+        known = (('▧','Wykop','#c37762'),('▨','Nasyp','#3ca99b'),
+            ('━','Pomiar',measurement),('━','Odniesienie',reference),
+            ('┆','Oś (domiar 0)','#edf3f5' if dark else '#172832'),
+            ('···','Pomiar — luka połączona',measurement),('···','Odniesienie — luka połączona',reference),
+            ('– –','Odniesienie — ekstrapolacja',reference),
+            ('●','Pomiar — kontakt punktowy',measurement),('●','Odniesienie — kontakt punktowy',reference))
+        by_label = {label:(symbol,label,color) for symbol,label,color in items}
+        known_labels = {item[1] for item in known}
+        items = [by_label.get(item[1],item) for item in known]+[item for item in items if item[1] not in known_labels]
     return tuple(items)
 
 

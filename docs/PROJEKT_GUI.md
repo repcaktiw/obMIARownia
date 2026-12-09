@@ -1,8 +1,10 @@
 # Projekty przekrojów w GUI
 
-Pasek nad modułem **Przekroje poprzeczne** zawiera **Nowy projekt**,
+Menu **Projekt** w nagłówku modułu **Przekroje poprzeczne** zawiera **Nowy projekt**,
 **Otwórz projekt…**, **Zapisz projekt**, **Zapisz projekt jako…**.
-Pod paskiem widoczna jest nazwa pliku i stan wyniku. Gwiazdka oznacza
+Obok menu (w węższym oknie pod nim) widoczna jest nazwa pliku i stan wyniku.
+Pełny tekst można przeczytać po najechaniu, kliknięciu lub Enter przy fokusie.
+Gwiazdka oznacza
 niezapisane zmiany. Projekt nie zapisuje stanu Różnicy modeli; przełączanie
 modułów zachowuje ich niezależne wyniki w bieżącej sesji.
 

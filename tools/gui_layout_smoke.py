@@ -27,10 +27,9 @@ def assert_layout(app):
     # ScrollableFrame's public grid delegates to its OUTER frame. Checking
     # just the inner content/canvas would miss an overlapping project bar.
     form = p.form._parent_frame
-    assert int(p.project_bar.grid_info()['row']) == 0
     assert int(p.workspace.grid_info()['row']) == 1
     assert p.workspace._last_geometry_manager_call['kwargs']['row'] == 1
-    bar_bottom = p.project_bar.winfo_rooty()+p.project_bar.winfo_height()
+    bar_bottom = app.header.winfo_rooty()+app.header.winfo_height()
     assert bar_bottom <= p.workspace.winfo_rooty()
     if p.form_visible:
         assert int(form.grid_info()['row']) == 1
@@ -48,6 +47,22 @@ def assert_layout(app):
     if p.tabs.get() == 'Tabela':
         assert p.tree.winfo_ismapped() and p.tree.winfo_height() > 70
     assert p.tabs.winfo_rooty() >= bar_bottom
+    # Every action remains inside the workspace, including wrapped toolbars.
+    actions = [p.toggle_button,*p.report_buttons,p.export_button]
+    for action in actions:
+        assert action.winfo_ismapped()
+        assert action.winfo_rootx() >= p.workspace.winfo_rootx()
+        assert action.winfo_rootx()+action.winfo_width() <= p.workspace.winfo_rootx()+p.workspace.winfo_width()+2
+    for a,b in zip(actions,actions[1:]):
+        assert a.winfo_rooty()+a.winfo_height()<=b.winfo_rooty() or a.winfo_rootx()+a.winfo_width()<=b.winfo_rootx()
+    for row in p.legend_frame.winfo_children():
+        assert row.winfo_rootx()+row.winfo_width() <= p.workspace.winfo_rootx()+p.workspace.winfo_width()+2
+    if p.tabs.get() == 'Przekrój':
+        widget = p.canvas.get_tk_widget()
+        assert widget.winfo_height()>120
+        assert not p.axes.get_title()
+        assert p.scale_label.winfo_rooty()+p.scale_label.winfo_height()<=p.tabs.winfo_rooty()+p.tabs.winfo_height()+2
+        assert not hasattr(p.plot_view,'_parent_canvas'), 'The plot must use its viewport without scrolling'
 
 
 def main():
@@ -81,6 +96,9 @@ def main():
             assert not p.winfo_ismapped(), 'DPI replay revived the hidden cross-section module'
             app.switch_module('Przekroje poprzeczne')
             wait(app);assert_layout(app)
+            app.state('zoomed');settle(app);assert_layout(app)
+            capture(app,OUT/f'maximized-{scale}.png')
+            app.state('normal');settle(app)
         ctk.set_widget_scaling(1);ctk.set_window_scaling(1);settle(app,1.2)
         app.state('zoomed');settle(app);assert_layout(app)
         capture(app,OUT/'maximized.png')

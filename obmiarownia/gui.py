@@ -18,6 +18,7 @@ from .view import render
 from .workflow import Workflow
 from .crs import SUPPORTED, with_interpretation
 from .branding import APP_NAME,asset_path,prepare_windows_identity,set_window_icon
+from .gui_components import ActionMenu, ProjectCaption, keyboard_button, keyboard_tabs
 
 BG = ('#F2F5F7', '#111820')
 PANEL = ('#FFFFFF', '#1B2732')
@@ -39,8 +40,9 @@ class App(ctk.CTk):
         self.module_status = {}
         self.job_error = None
         self.title(f'{APP_NAME} {__version__} | {self.active_module}')
-        self.geometry('1500x900')
-        self.minsize(860, 680)
+        scale = self._get_window_scaling()
+        self.geometry(f'{min(1500,int(self.winfo_screenwidth()/scale)-40)}x{min(900,int(self.winfo_screenheight()/scale)-90)}')
+        self.minsize(860, 560)
         self.configure(fg_color=BG)
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
@@ -79,33 +81,50 @@ class App(ctk.CTk):
         return ctk.CTkLabel(parent, text=text, text_color=TEXT, **kwargs)
 
     def button(self, parent, text, command, primary=False, **kwargs):
-        b = ctk.CTkButton(parent, text=text, command=command, height=36,
+        b = ctk.CTkButton(parent, text=text, command=command, height=kwargs.pop('height',36),
                           fg_color=ACCENT if primary else AUX,
                           text_color=('#FFFFFF', '#111820') if primary else TEXT,
                           hover_color=('#00665E', '#28A99B') if primary else ('#D6E1E6', '#344B5C'), **kwargs)
+        keyboard_button(b,command)
         return b
 
     def build_ui(self):
-        header = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=0)
+        header = self.header = ctk.CTkFrame(self, fg_color=PANEL, corner_radius=0)
         header.grid(row=0, column=0, sticky='ew')
-        header.grid_columnconfigure(0, weight=1)
-        with Image.open(asset_path('logo.png')) as logo:
-            self.logo_image=ctk.CTkImage(light_image=logo.copy(),dark_image=logo.copy(),size=(144,96))
-        self.header_title = self.label(header, '  Różnica modeli',image=self.logo_image,compound='left',font=ctk.CTkFont(size=23, weight='bold'))
-        self.header_title.grid(row=0, column=0, padx=22, pady=10, sticky='w')
-        switch = ctk.CTkSwitch(header, text='Ciemny motyw', variable=self.theme, command=self.change_theme,
-                               text_color=TEXT, progress_color=ACCENT)
-        switch.grid(row=0, column=1, padx=16)
-        self.input_controls.append(switch)
-        self.button(header, 'Pomoc', self.help, width=80).grid(row=0, column=2, padx=(0,20))
+        header.grid_columnconfigure(3, weight=1)
+        with Image.open(asset_path('app.png')) as logo:
+            self.logo_image=ctk.CTkImage(light_image=logo.copy(),dark_image=logo.copy(),size=(36,36))
+        self.header_title = self.label(header, ' obMIARownia',image=self.logo_image,compound='left',font=ctk.CTkFont(size=17, weight='bold'))
+        self.header_title.grid(row=0, column=0, padx=(10,8), pady=5, sticky='w')
+        self.theme_switch = ctk.CTkSwitch(header, text='Ciemny motyw', variable=self.theme, command=self.change_theme,
+                               text_color=TEXT, progress_color=ACCENT,width=130)
+        self.theme_switch.grid(row=0, column=4, padx=8)
+        tk.Frame.configure(self.theme_switch,takefocus=True)
+        tk.Misc.bind(self.theme_switch,'<Return>',lambda e:self.theme_switch.toggle() if not self.busy else None)
+        tk.Misc.bind(self.theme_switch,'<space>',lambda e:self.theme_switch.toggle() if not self.busy else None)
+        self.theme_switch.bind('<Return>',lambda e:self.theme_switch.toggle() if not self.busy else None,add='+')
+        self.theme_switch.bind('<space>',lambda e:self.theme_switch.toggle() if not self.busy else None,add='+')
+        tk.Misc.bind(self.theme_switch,'<FocusIn>',lambda e:self.theme_switch.configure(text_color=ACCENT))
+        tk.Misc.bind(self.theme_switch,'<FocusOut>',lambda e:self.theme_switch.configure(text_color=TEXT))
+        self.input_controls.append(self.theme_switch)
+        self.help_button = self.button(header, 'Pomoc', self.help, width=65,height=30)
+        self.help_button.grid(row=0, column=5, padx=(0,10))
         self.module_menu = ctk.CTkSegmentedButton(header,values=['Różnica modeli','Przekroje poprzeczne'],
             command=self.switch_module,selected_color=('#BDE6DF','#006B63'),
             selected_hover_color=('#AED9D1','#007F75'),unselected_color=AUX,text_color=TEXT)
         self.module_menu.set(self.active_module)
-        self.module_menu.grid(row=1,column=0,columnspan=3,padx=22,pady=(0,10),sticky='ew')
+        keyboard_tabs(self.module_menu,lambda:['Różnica modeli','Przekroje poprzeczne'],self.switch_module)
+        self.module_menu.grid(row=0,column=1,padx=5,pady=5)
         self.input_controls.append(self.module_menu)
-        self.stages = self.label(self, '① Dane   →   ② Analiza   →   ③ Obliczenia   →   ④ Eksport', font=ctk.CTkFont(size=15))
-        self.stages.grid(row=1, column=0, pady=12)
+        self.project_menu = ActionMenu(header,'Projekt',width=90,height=30,fg_color=AUX,text_color=TEXT)
+        self.project_menu.grid(row=0,column=2,padx=5,pady=5)
+        self.project_label = ProjectCaption(header,text_color=TEXT,font=ctk.CTkFont(size=12))
+        self.header_compact = None
+        self.bind('<F1>',lambda e:self.help())
+        self.bind('<Control-n>',lambda e:self.project_shortcut('new_project'))
+        self.bind('<Control-o>',lambda e:self.project_shortcut('open_project'))
+        self.bind('<Control-s>',lambda e:self.project_shortcut('save_project'))
+        self.bind('<Control-Shift-S>',lambda e:self.project_shortcut('save_project',as_new=True))
         self.body = ctk.CTkFrame(self, fg_color='transparent')
         self.body.grid(row=2, column=0, sticky='nsew', padx=14)
         self.body.grid_rowconfigure(0, weight=1)
@@ -215,15 +234,14 @@ class App(ctk.CTk):
         self.result_placeholder.grid(row=0,column=0,pady=30)
         bottom = ctk.CTkFrame(self,fg_color=PANEL,corner_radius=0)
         self.footer = bottom
-        bottom.grid(row=3,column=0,sticky='ew',pady=(12,0))
+        bottom.grid(row=3,column=0,sticky='ew',pady=(4,0))
         bottom.grid_columnconfigure(0,weight=1)
         self.status = self.label(bottom,'Gotowy',anchor='w',font=ctk.CTkFont(size=12))
-        self.status.grid(row=0,column=0,padx=16,pady=(10,3),sticky='ew')
+        self.status.grid(row=0,column=0,padx=12,pady=5,sticky='ew')
         self.progress = ctk.CTkProgressBar(bottom,progress_color=ACCENT,height=5)
-        self.progress.grid(row=1,column=0,sticky='ew',padx=16,pady=(0,12))
         self.progress.set(0)
         self.calc_button = self.button(bottom,'Oblicz',self.run_calculation,primary=True,width=120)
-        self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=12)
+        self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
         self.pdf_button = self.button(bottom,'Eksport PDF',self.save_pdf,width=130)
         self.pdf_button.grid(row=0,column=2,rowspan=2,padx=6)
         self.xml_button = self.button(bottom,'Zapisz LandXML',self.save_xml,width=140)
@@ -292,13 +310,6 @@ class App(ctk.CTk):
         self.switch_c.configure(state='normal' if available and self.mode_key() == 'A' and a and (not a.can_calculate or a.extrapolation_area) else 'disabled')
         for b in (self.rot_left,self.rot_right):
             b.configure(state='normal' if available and self.preview_mesh else 'disabled')
-        step = 'Dane' if not a else 'Analiza'
-        if self.workflow.result:
-            step = 'Eksport'
-        if self.active_module == 'Różnica modeli':
-            self.stages.configure(text=f'Dane  →  Analiza  →  Obliczenia  →  Eksport     |     {step}')
-        else:
-            self.stages.configure(text='Dane  →  Sprawdzenie  →  Obliczenia  →  Tabela i przekrój')
         if hasattr(self,'cross_panel'):
             self.cross_panel.refresh(self.busy)
 
@@ -308,6 +319,7 @@ class App(ctk.CTk):
         self.busy = True
         self.job_error = on_error
         self.status.configure(text=text)
+        self.progress.grid(row=1,column=0,sticky='ew',padx=12,pady=(0,3))
         self.progress.configure(mode='indeterminate')
         self.progress.start()
         self.refresh()
@@ -336,6 +348,7 @@ class App(ctk.CTk):
                     self.busy = False
                     error_handler,self.job_error = self.job_error,None
                     self.progress.stop()
+                    self.progress.grid_forget()
                     self.progress.configure(mode='determinate')
                     if kind == 'done':
                         self.progress.set(1)
@@ -504,7 +517,6 @@ class App(ctk.CTk):
         self.module_status[self.active_module] = self.status.cget('text')
         self.active_module = name
         self.module_menu.set(name)
-        self.header_title.configure(text='  '+name)
         self.title(f'{APP_NAME} {__version__} | {name}')
         for widget in (self.body,self.cross_panel,self.calc_button,self.pdf_button,self.xml_button,
                        self.cross_panel.check_button,self.cross_panel.calculate_button):
@@ -513,20 +525,39 @@ class App(ctk.CTk):
             widget.grid_forget()
         if name == 'Różnica modeli':
             self.body.grid(row=2,column=0,sticky='nsew',padx=14)
-            self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=12)
+            self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
             self.pdf_button.grid(row=0,column=2,rowspan=2,padx=6)
             self.xml_button.grid(row=0,column=3,rowspan=2,padx=(6,16))
         else:
             self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=14)
             self.cross_panel.apply_theme()
-            self.cross_panel.check_button.grid(row=0,column=1,rowspan=2,padx=6,pady=12)
-            self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=(6,16),pady=12)
+            self.cross_panel.check_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
+            self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=(6,12),pady=6)
         self.status.configure(text=self.module_status.get(name,'Gotowy — wybierz dane modułu'))
+        self.layout_header()
         self.refresh()
+
+    def project_shortcut(self, action, **kwargs):
+        if self.active_module == 'Przekroje poprzeczne' and not self.busy:
+            getattr(self.cross_panel,action)(**kwargs)
+        return 'break'
+
+    def layout_header(self):
+        compact = self.winfo_width()/self.header._get_widget_scaling() < 1180
+        key = compact,self.active_module
+        if getattr(self,'header_layout',None) == key:return
+        self.header_layout = key
+        self.header_compact = compact
+        self.project_label.grid_forget()
+        if self.active_module == 'Przekroje poprzeczne':
+            if compact:self.project_label.grid(row=1,column=0,columnspan=6,sticky='ew',padx=12,pady=(0,3))
+            else:self.project_label.grid(row=0,column=3,sticky='ew',padx=8)
+        self.project_label.fit()
 
     def on_resize(self, event):
         if event.widget != self:
             return
+        self.layout_header()
         narrow = self.winfo_width() < 1250
         if self.narrow != narrow:
             self.narrow = narrow
@@ -605,14 +636,13 @@ class App(ctk.CTk):
 
     def export_done(self,path):
         self.status.configure(text=f'Zapisano: {path}')
-        self.stages.configure(text='Dane  →  Analiza  →  Obliczenia  →  Eksport     |     Zapisano')
 
     def help(self):
         if self.active_module == 'Przekroje poprzeczne':
             messagebox.showinfo('Przekroje poprzeczne',
                 '1. Wybierz plik i konkretną oś oraz powierzchnie pomiaru i odniesienia.\n'
                 '2. Ustaw zakres kilometrażu w metrach i krok przekrojów; opcjonalnie punkty trasy oraz zakres domiarów.\n'
-                '3. Sprawdź dane, następnie Oblicz przekroje. Wybierz wiersz; dwuklik pokazuje przekrój.\n'
+                '3. Sprawdź dane, następnie Oblicz przekroje. Wybierz kilometraż nad wykresem albo wiersz tabeli.\n'
                 '4. Diagnostyka zawiera alerty przekroju i jego przyległych odcinków.\n\n'
                 'Przekroje w pełnych km: wielokrotności kroku od kilometrażu 0.\n'
                 'Przekroje co wskazany krok: krok od początku zakresu.\n'
@@ -620,7 +650,10 @@ class App(ctk.CTk):
                 'Wpisuj metry z przecinkiem lub kropką, bez zapisu km+metry.\n'
                 'Wykop: pomiar poniżej odniesienia. Nasyp: pomiar powyżej. Bilans: nasyp minus wykop. '
                 'Sprawdź metry i wspólny CRS/datum. Niepełny wynik nie tworzy tabeli objętości.\n'
-                'Punkty niwelety, edycja przekrojów i eksport nie są jeszcze dostępne.',parent=self)
+                'Projekt: nowy / otwórz / zapisz / zapisz jako (Ctrl+N/O/S, Ctrl+Shift+S).\n'
+                'PDF…, XLSX… i Eksport DXF… są w pasku wyników. DXF wymaga kompletnego wyniku z XML.\n'
+                'Nawigacja: poprzedni/następny lub strzałki przy fokusie wykresu; Tab zmienia fokus.\n'
+                'Punkty niwelety, edycja przekrojów i import zmienionego DXF nie są jeszcze dostępne.',parent=self)
             return
         messagebox.showinfo(f'Pomoc | {APP_NAME}',
             f'{APP_NAME} {__version__}\n\n'

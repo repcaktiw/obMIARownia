@@ -62,7 +62,8 @@ def main():
                 assert_layout(app)
                 buttons = [p.toggle_button,*p.report_buttons,p.export_button]
                 boxes = [(b.winfo_rootx(),b.winfo_rootx()+b.winfo_width()) for b in buttons]
-                assert all(a[1] <= b[0] for a,b in zip(boxes,boxes[1:])), boxes
+                assert all(a.winfo_rooty()+a.winfo_height()<=b.winfo_rooty() or a.winfo_rootx()+a.winfo_width()<=b.winfo_rootx()
+                    for a,b in zip(buttons,buttons[1:])), boxes
                 assert boxes[-1][1] <= p.workspace.winfo_rootx()+p.workspace.winfo_width()
                 capture(app,OUT/f'gui-{scale}-{dark}.png')
         # A writer failure reaches the application's existing error presentation.

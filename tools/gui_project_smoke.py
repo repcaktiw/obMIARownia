@@ -72,7 +72,7 @@ def main():
         p.select(2);p.tabs.set('Przekrój')
         assert p.ui_state.section.comparison == before.comparison
         assert p.ui_state.section.diagnostics == before.diagnostics
-        assert '500.00' in p.axes.get_title()
+        assert '500.00' in p.station_choice.get() and not p.axes.get_title()
         # A changed XML is not adopted as the provenance of the stored result.
         source_id = next(s.file_id for s in p.project.snapshot.inputs.selections if s.role == 'measurement')
         original_xml = p.project.loaded.read_attachment(source_id)
@@ -109,7 +109,7 @@ def main():
             p.open_project(destination);wait(app)
             assert error.called and p.ui_state.run is original and p.project.path == original_path
         p.variables['step'].set('100')
-        assert p.project.draft and p.project.dirty and p.project_buttons[2].cget('state') == 'disabled'
+        assert p.project.draft and p.project.dirty and p.project_actions.entry_state(2) == 'disabled'
         with patch('obmiarownia.project_gui.messagebox.askyesnocancel',return_value=None):
             p.new_project();app.close();assert app.winfo_exists() and p.project.dirty
         old_workflow = app.workflow
@@ -134,7 +134,7 @@ def main():
         save_project(OUT/'incomplete.obmiar',incomplete)
         p.open_project(OUT/'incomplete.obmiar');wait(app)
         assert p.ui_state.run.table is None and 'BRAK KOMPLETNEJ TABELI' in p.summary.cget('text')
-        assert p.project_buttons[2].cget('state') == 'normal'
+        assert p.project_actions.entry_state(2) == 'normal'
         capture(app,OUT/'incomplete_project.png')
         print('GUI project acceptance OK: calculate/save/close/open without XML, exact table/geometry/diagnostics, '
               'attachments/save-as, dialogs, cancellation/errors, modules, compact/themes')

@@ -41,7 +41,7 @@ def capture(app,path):
         plot = Image.frombuffer('RGBA',panel.canvas.get_width_height(),panel.canvas.buffer_rgba()).convert('RGB')
         with Image.open(path) as raw:
             picture = raw.convert('RGB')
-        viewport = widget.master._parent_canvas
+        viewport = getattr(widget.master,'_parent_canvas',widget.master)
         x,y = widget.winfo_rootx(),widget.winfo_rooty()
         left,top = max(x,viewport.winfo_rootx()),max(y,viewport.winfo_rooty())
         right = min(x+widget.winfo_width(),viewport.winfo_rootx()+viewport.winfo_width())
@@ -112,7 +112,7 @@ def main():
         panel.tabs.set('Przekrój')
         app.update()
         assert panel.tree.selection() == ('2',) and panel.ui_state.section is run.sections[2]
-        assert 'Przekrój 0+500.00' in panel.axes.get_title()
+        assert '0+500.00' in panel.station_choice.get() and not panel.axes.get_title()
         assert not panel.axes.xaxis_inverted() and panel.axes.get_legend() is None
         capture(app,OUT/'synt1_dark.png')
         app.theme.set(False); app.change_theme(); wait(app)
@@ -121,12 +121,9 @@ def main():
         panel.toggle_form()
         capture(app,OUT/'synt1_compact.png')
         plot_widget = panel.canvas.get_tk_widget()
-        assert plot_widget.winfo_height() >= 340
-        viewport = plot_widget.master._parent_canvas
-        viewport.yview_moveto(1)
-        capture(app,OUT/'synt1_compact_scrolled.png')
+        assert plot_widget.winfo_height() >= 150
+        viewport = panel.plot_view
         assert panel.scale_label.winfo_rooty()+panel.scale_label.winfo_height() <= viewport.winfo_rooty()+viewport.winfo_height()+2
-        viewport.yview_moveto(0)
         panel.toggle_form()
         app.switch_module('Różnica modeli')
         assert app.workflow.result is old_result
@@ -244,7 +241,7 @@ def main():
             assert real.complete
             missing = next(i for i,s in enumerate(real.sections) if s.status == 'measurement_missing')
             panel.select(missing)
-            assert 'Brak pomiaru' in panel.axes.get_title()
+            assert 'Brak pomiaru' in panel.section_status_label.cget('text')
             assert 'Pomiar' not in panel.axes.get_legend_handles_labels()[1]
             panel.technical.set(True);panel.update_details()
             assert 'missing_measurement' in panel.details.get('1.0','end')
@@ -299,7 +296,7 @@ def main():
                 panel.select(6);panel.tabs.set('Przekrój')
                 assert panel.ui_state.section.station==112.0830532
                 assert panel.ui_state.section.geometry_frame.station==112.0730532
-                assert 'Pobranie 0+112.07' in panel.axes.get_title()
+                assert 'Pobranie 0+112.07' in panel.sampling_label.cget('text')
                 assert '112.0730532' in panel.details.get('1.0','end')
                 assert '4.018128' in panel.details.get('1.0','end')
                 assert 'Profil zastępczy' in panel.tree.item('6','values')[-1]
