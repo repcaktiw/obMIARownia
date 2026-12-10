@@ -1,4 +1,4 @@
-"""Closed version-1 JSON schema. No class discovery or executable payloads."""
+"""Closed version-1/2 JSON schemas. No class discovery or executable payloads."""
 from dataclasses import fields
 from functools import lru_cache
 import json
@@ -27,6 +27,8 @@ class UnsupportedProjectVersion(ProjectError):
 
 # These tags are fixed schema names, not imports or arbitrary Python names.
 TYPES = {
+    'profiles_snapshot': S.ProfilesSnapshot, 'profile_section': S.ProfileSection,
+    'additional_model': S.AdditionalModel, 'section_options': S.SectionOptions,
     'snapshot': S.EarthworksSnapshot, 'settings': S.SavedSettings, 'rules': S.SavedRules,
     'axis': S.SavedAxis, 'axis_segment': S.SavedAxisSegment, 'model': S.SavedModelInfo,
     'section': S.SavedSection, 'table': S.SavedTable, 'binding': S.GeometryBinding,
@@ -88,7 +90,12 @@ def _encode(value, depth=0):
     tag = TAGS.get(type(value))
     if tag is None:
         raise ProjectError(f'Nieobsługiwany typ danych: {type(value).__name__}.')
-    return {'kind': tag, 'data': {f.name: _encode(getattr(value, f.name), depth+1) for f in fields(value)}}
+    names = [f.name for f in fields(value)]
+    if type(value) is S.EarthworksSnapshot and value.schema_version == 1:
+        _require(not value.additional_models and value.next_model_number == 1 and value.options is None,
+                 'Dodatkowe modele wymagają wersji 2 snapshotu.')
+        names = [name for name in names if name not in ('additional_models','next_model_number','options')]
+    return {'kind': tag, 'data': {name: _encode(getattr(value,name),depth+1) for name in names}}
 
 
 @lru_cache(maxsize=None)
@@ -140,6 +147,15 @@ def _decode(value, hint, depth=0):
         if (type(value) is not dict or set(value) != {'kind', 'data'}
                 or value['kind'] != TAGS[hint] or type(value['data']) is not dict):
             raise ProjectError(f'Nieprawidłowy rekord {TAGS[hint]}.')
+        if hint in (S.EarthworksSnapshot,S.ProfilesSnapshot):
+            version = value['data'].get('schema_version')
+            if type(version) is not int or version not in ((1,2) if hint is S.EarthworksSnapshot else (2,)):
+                raise UnsupportedProjectVersion('Nieobsługiwana wersja modelu snapshotu.')
+            if hint is S.EarthworksSnapshot and version == 1:
+                value = dict(value,data=dict(value['data']))
+                value['data'].setdefault('additional_models',[])
+                value['data'].setdefault('next_model_number',1)
+                value['data'].setdefault('options',None)
         if set(value['data']) != {f.name for f in fields(hint)}:
             raise ProjectError(f'Nieprawidłowe pola rekordu {TAGS[hint]}.')
         data = {}
@@ -176,7 +192,10 @@ def _require(condition, message):
 
 def validate(snapshot):
     """References and stored-result consistency, never a new TIN calculation."""
-    if snapshot.schema_version != 1 or snapshot.rules.record_version != 1:
+    if isinstance(snapshot,S.ProfilesSnapshot):
+        validate_profiles(snapshot)
+        return
+    if snapshot.schema_version not in (1,2) or snapshot.rules.record_version != 1:
         raise UnsupportedProjectVersion('Nieobsługiwana wersja modelu snapshotu lub rekordu reguł.')
     _require((snapshot.rules.offset_convention,snapshot.rules.fill_convention,
               snapshot.rules.balance_convention,snapshot.rules.volume_method) ==
@@ -235,6 +254,7 @@ def validate(snapshot):
         _require(relative_hint(f.relative_path), 'Nieprawidłowa względna lokalizacja źródła.')
         _require(f.sha256 is None or digest_ok(f.sha256), 'Nieprawidłowy fingerprint źródła.')
         _require(f.size_bytes is None or f.size_bytes >= 0, 'Nieprawidłowy rozmiar źródła.')
+    validate_models(snapshot,files)
     selections = snapshot.inputs.selections
     _require(len(selections) == 3 and {s.role for s in selections} == {'axis','measurement','reference'},
              'Niekompletny zestaw ról źródeł.')
@@ -291,16 +311,77 @@ def validate(snapshot):
                  'Diagnostyka odwołuje się do nieznanego przekroju.')
 
 
+def validate_models(snapshot, files):
+    from .additional_models import section_window
+    models = snapshot.additional_models
+    _require(snapshot.schema_version == 2 or (not models and snapshot.next_model_number == 1 and snapshot.options is None),
+             'Dodatkowe modele wymagają wersji 2 snapshotu.')
+    _require(snapshot.next_model_number > max((m.number for m in models),default=0), 'Nieprawidłowy licznik modeli.')
+    _require(len({m.number for m in models}) == len(models), 'Powtórzony numer modelu.')
+    if snapshot.options is not None:
+        _require((snapshot.options.width == 'models') == (snapshot.settings.t_range is None), 'Niezgodne ustawienie szerokości.')
+        if snapshot.options.chainage == 'whole_axis':
+            _require((snapshot.settings.start,snapshot.settings.end) ==
+                     (snapshot.axis.info.station_start,snapshot.axis.station_end), 'Niezgodny zakres całej osi.')
+    for m in models:
+        _require(m.number > 0 and bool(m.name.strip()) and re.fullmatch(r'#[0-9a-fA-F]{6}',m.color), 'Nieprawidłowy opis modelu.')
+        _require(m.file_id in files and m.surface_index >= 0, 'Nieprawidłowe źródło dodatkowego modelu.')
+        _require(len(m.profiles) in (0,len(snapshot.sections)), 'Niekompletny zestaw dodatkowych profili.')
+        for section,profile in zip(snapshot.sections,m.profiles):
+            if profile is None: continue
+            frame = section.geometry_frame
+            _require(profile.frame == frame and profile.line.center_en == frame.center_en
+                     and profile.line.normal_en == frame.normal_en
+                     and profile.requested_range == section_window(snapshot,section), 'Nieaktualna geometria dodatkowego modelu.')
+            _require(all(span.origin == 'tin' and span.start.t < span.end.t
+                         for fragment in profile.fragments for span in fragment.spans), 'Nieprawidłowy dodatkowy profil.')
+
+
+def validate_profiles(snapshot):
+    try: UUID(snapshot.snapshot_id)
+    except ValueError as exc: raise ProjectError('Nieprawidłowy UUID snapshotu.') from exc
+    settings = snapshot.settings
+    sections = snapshot.sections
+    _require(bool(sections) and tuple(s.frame for s in sections) == snapshot.layout.sections, 'Nieprawidłowy zestaw przekrojów.')
+    _require(settings.step > 0 and settings.start < settings.end and settings.mode in ('from_start','full_chainage')
+             and settings.sampling_policy is None, 'Nieprawidłowe ustawienia przekrojów.')
+    _require((sections[0].station,sections[-1].station) == (settings.start,settings.end), 'Niezgodny zakres przekrojów.')
+    _require(all(a.station < b.station for a,b in zip(sections,sections[1:])), 'Nieuporządkowane przekroje.')
+    if settings.t_range:
+        _require(settings.t_range[0] < settings.t_range[1], 'Nieprawidłowy zakres domiarów.')
+    files = {f.file_id:f for f in snapshot.inputs.files}
+    _require(len(files) == len(snapshot.inputs.files) and all(files), 'Nieprawidłowe odwołania plików.')
+    for f in files.values():
+        _require(relative_hint(f.relative_path) and (f.sha256 is None or digest_ok(f.sha256))
+                 and (f.size_bytes is None or f.size_bytes >= 0), 'Nieprawidłowe źródło.')
+    selections = snapshot.inputs.selections
+    _require(len(selections) == 1 and selections[0].role == 'axis' and selections[0].file_id in files
+             and selections[0].element_index == snapshot.axis.info.index
+             and selections[0].element_name == snapshot.axis.info.name, 'Nieprawidłowy selektor osi.')
+    for a in snapshot.inputs.attachments:
+        _require(a.file_id in files and (a.snapshot_id is None or a.snapshot_id == snapshot.snapshot_id)
+                 and not a.section_ids, 'Nieprawidłowy załącznik profili.')
+    for boundary,value in ((snapshot.inputs.start,settings.start),(snapshot.inputs.end,settings.end)):
+        _require(boundary.value == value, 'Niezgodna granica przekrojów.')
+    validate_models(snapshot,files)
+
+
+def snapshot_type(data):
+    if type(data) is dict and data.get('kind') == 'profiles_snapshot': return S.ProfilesSnapshot
+    return S.EarthworksSnapshot
+
+
 def encode_snapshot(snapshot):
     data = _encode(snapshot)
     # Type-check all fields on write as well as read, without changing input.
-    validate(_decode(data, S.EarthworksSnapshot))
+    validate(_decode(data, snapshot_type(data)))
     return json_bytes(data)
 
 
 def decode_snapshot(raw):
     try:
-        snapshot = _decode(parse_json(raw), S.EarthworksSnapshot)
+        data = parse_json(raw)
+        snapshot = _decode(data, snapshot_type(data))
         validate(snapshot)
         return snapshot
     except (TypeError, KeyError, AttributeError, OverflowError, RecursionError) as exc:

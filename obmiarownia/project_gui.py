@@ -7,7 +7,8 @@ import customtkinter as ctk
 
 from .project_session import ProjectSession, SaveOptions, save_session
 from .project_file import load_project
-from .earthworks_snapshot import EarthworksSnapshot
+from .earthworks_snapshot import EarthworksSnapshot, ProfilesSnapshot
+from .additional_models_gui import CHAINAGE_LABELS, WIDTH_LABELS
 from .cross_section_ui import BoundaryInput, MODE_LABELS, format_boundary
 from .landxml import SurfaceInfo
 
@@ -27,8 +28,8 @@ class ProjectPanelMixin:
     def project_caption(self):
         if not hasattr(self,'project'):return
         text = self.project.label()
-        if isinstance(self.ui_state.run,EarthworksSnapshot):
-            text += '\nPodgląd zapisanego wyniku bez TIN. Eksport DXF wymaga ponownego obliczenia z XML.'
+        if isinstance(self.ui_state.run,(EarthworksSnapshot,ProfilesSnapshot)):
+            text += '\nPodgląd i eksport zapisanego wyniku bez TIN.'
         self.project_label.configure(text=text)
 
     def guard_project(self, action):
@@ -61,7 +62,10 @@ class ProjectPanelMixin:
         for key,value in [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('t_min',''),('t_max','')]:
             self.variables[key].set(value)
         for key,field in self.boundaries.items():self.boundary_labels[key].configure(text=field.description())
-        self.vertices.set(False);self.updating = False
+        self.vertices.set(False)
+        self.chainage_mode.set(CHAINAGE_LABELS['range']);self.width_mode.set(WIDTH_LABELS['models'])
+        self.additional_expanded = False;self.additional_frame.grid_forget()
+        self.updating = False
         self.clear_results();self.project_caption();self.app.refresh()
 
     def open_project(self,path=None):
@@ -88,6 +92,7 @@ class ProjectPanelMixin:
         return dict(project=copy(self.project),ui=dict(self.ui_state.__dict__),
             paths=dict(self.paths),choices=dict(self.choices),boundaries={k:copy(v) for k,v in self.boundaries.items()},
             variables={k:v.get() for k,v in self.variables.items()},vertices=self.vertices.get(),
+            range_options=(self.chainage_mode.get(),self.width_mode.get()),
             labels={k:v.cget('text') for k,v in self.labels.items()},menus={k:v.get() for k,v in self.menus.items()},
             source_descriptions=dict(self.source_descriptions),
             boundary_labels={k:v.cget('text') for k,v in self.boundary_labels.items()},
@@ -102,6 +107,7 @@ class ProjectPanelMixin:
         self.prepared_context,self.prepared_paths = old['prepared_context'],old['prepared_paths']
         for key,value in old['variables'].items():self.variables[key].set(value)
         self.vertices.set(old['vertices'])
+        self.chainage_mode.set(old['range_options'][0]);self.width_mode.set(old['range_options'][1])
         for role in self.paths:
             self.set_source_status(role,old['labels'][role],old['source_descriptions'].get(role,''))
             self.menus[role].configure(values=[n for n,_ in self.choices.get(role,())] or ['Brak danych'])
@@ -120,6 +126,9 @@ class ProjectPanelMixin:
         self.ui_state.invalidate();self.prepared_context = None;self.prepared_paths = {}
         self.updating = True
         self.choices = {};self.paths = dict(axis=None,measurement=None,reference=None)
+        for role in self.paths:
+            self.menus[role].configure(values=['Brak danych']);self.menus[role].set('Brak danych')
+            self.set_source_status(role,'Nie wybrano pliku','Nie wybrano pliku')
         files = {f.file_id:f for f in snapshot.inputs.files}
         for selection in snapshot.inputs.selections:
             role = selection.role
@@ -153,6 +162,9 @@ class ProjectPanelMixin:
         self.vertices.set(s.include_vertices)
         for key,value in zip(('t_min','t_max'),s.t_range or ('',''),strict=True):
             self.variables[key].set('' if value == '' else repr(value))
+        options = snapshot.options
+        self.chainage_mode.set(CHAINAGE_LABELS[options.chainage if options else 'range'])
+        self.width_mode.set(WIDTH_LABELS[options.width if options else 'range' if s.t_range else 'models'])
         self.updating = False
         self.ui_state.run = snapshot
         self.show_result()
@@ -172,7 +184,7 @@ class ProjectPanelMixin:
         if self.app.busy:return
         if not self.project.can_save:
             messagebox.showinfo('Brak aktualnego wyniku',
-                'Najpierw oblicz przekroje. Format zapisuje wynik obliczeń, nie nieobliczone zmiany formularza.\n'
+                'Najpierw wygeneruj przekroje albo oblicz roboty ziemne. Format zapisuje wynik, nie nieobliczone zmiany formularza.\n'
                 'Możesz też anulować operację albo jawnie odrzucić zmiany.',parent=self.app)
             return
         choose = as_new or self.project.path is None
@@ -199,7 +211,7 @@ class ProjectPanelMixin:
         snapshot,previous,paths = self.project.snapshot,self.project.loaded,dict(self.project.paths)
         def done(document):
             if not self.project.saved(document,options,token):return
-            if isinstance(self.ui_state.run,EarthworksSnapshot):self.ui_state.run = document.snapshot
+            if isinstance(self.ui_state.run,(EarthworksSnapshot,ProfilesSnapshot)):self.ui_state.run = document.snapshot
             self.project_caption();self.update_details()
             self.app.status.configure(text='Projekt przekrojów zapisany: '+document.path.name)
             if after_saved:self.app.after_idle(after_saved)

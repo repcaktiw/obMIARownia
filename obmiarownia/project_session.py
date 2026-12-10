@@ -54,7 +54,8 @@ def calculate_project(prepared, context):
 def save_session(path, snapshot, previous, paths, options, *, overwrite):
     """Preserve archived bytes unless the user explicitly changes group options."""
     files, attachments = list(snapshot.inputs.files),list(snapshot.inputs.attachments)
-    physical = dict(paths)
+    known = {f.file_id for f in files}
+    physical = {key:value for key,value in paths.items() if key in known}
     for path_cad in dict.fromkeys(options.cad_paths if options.cad else ()):
         p = Path(path_cad).resolve()
         digest,size = fingerprint(p)
@@ -79,6 +80,9 @@ class ProjectSession:
         self.dirty = False
         self.draft = False
         self.options = SaveOptions()
+        self.models = ()
+        self.model_files = ()
+        self.next_model_number = 1
 
     @property
     def token(self):
@@ -97,6 +101,9 @@ class ProjectSession:
         self.snapshot = self.loaded = None
         self.paths = {}; self.dirty = self.draft = False
         self.options = SaveOptions()
+        self.models = ()
+        self.model_files = ()
+        self.next_model_number = 1
 
     def changed(self):
         self.revision += 1
@@ -105,14 +112,44 @@ class ProjectSession:
     def calculated(self, snapshot, paths, token):
         if token != self.token:return False
         self.new()
-        self.snapshot,self.paths,self.dirty = snapshot,dict(paths),True
+        known = {f.file_id for f in snapshot.inputs.files}
+        self.snapshot,self.paths,self.dirty = snapshot,{k:v for k,v in paths.items() if k in known},True
+        self.sync_models(snapshot)
         return True
+
+    def sync_models(self, snapshot):
+        self.models = snapshot.additional_models
+        self.next_model_number = snapshot.next_model_number
+        ids = {m.file_id for m in self.models}
+        self.model_files = tuple(f for f in snapshot.inputs.files if f.file_id in ids)
+
+    def models_changed(self, models, files, paths=None):
+        from .additional_models import attach_models
+        old_ids = {f.file_id for f in self.model_files}
+        ids = {m.file_id for m in models}
+        self.models,self.model_files = tuple(models),tuple(f for f in files if f.file_id in ids)
+        base_ids = {s.file_id for s in self.snapshot.inputs.selections} if self.snapshot else set()
+        for file_id in old_ids-ids-base_ids:self.paths.pop(file_id,None)
+        if paths: self.paths.update(paths)
+        if self.snapshot is not None and not self.draft:
+            self.snapshot = attach_models(self.snapshot,self.models,self.model_files,self.next_model_number)
+        self.revision += 1
+        self.dirty = True
+
+    def physical_paths(self):
+        paths = dict(self.paths)
+        if self.loaded is not None:
+            for f in self.loaded.snapshot.inputs.files:
+                if f.relative_path and f.file_id not in paths:
+                    paths[f.file_id] = str(self.loaded.path.parent / f.relative_path)
+        return paths
 
     def opened(self, document, token):
         if token != self.token:return False
         self.new()
         self.loaded,self.snapshot = document,document.snapshot
-        xml = {s.file_id for s in document.snapshot.inputs.selections}
+        self.sync_models(document.snapshot)
+        xml = {s.file_id for s in document.snapshot.inputs.selections} | {m.file_id for m in self.models}
         cad = {a.file_id for a in document.snapshot.inputs.attachments if a.role.startswith('cad_')}
         ids = {a.file_id for a in document.attachments}  # include damaged too: never silently drop
         self.options = SaveOptions(bool(ids & xml),bool(ids & cad))
@@ -121,6 +158,7 @@ class ProjectSession:
     def saved(self, document, options, token):
         if token != self.token:return False
         self.loaded,self.snapshot = document,document.snapshot
+        self.sync_models(document.snapshot)
         self.options = SaveOptions(options.sources,options.cad)
         self.paths = {}  # saved relative hints now belong to document.path.parent
         self.dirty = False
@@ -129,8 +167,9 @@ class ProjectSession:
 
     def label(self):
         name = self.path.name if self.path else 'Nowy projekt przekrojów'
-        state = 'ustawienia zmienione — wymagane obliczenie' if self.draft else (
-            'niezapisany wynik' if self.dirty else 'zapisany wynik' if self.snapshot else 'brak wyniku')
+        state = 'ustawienia zmienione — wygeneruj lub oblicz ponownie' if self.draft else (
+            ('niezapisane ustawienia' if self.dirty else 'brak wyniku') if self.snapshot is None else
+            'niezapisany wynik' if self.dirty else 'zapisany wynik')
         return f'{name}{" *" if self.dirty else ""} · {state}'
 
 
@@ -141,7 +180,7 @@ def source_description(document):
     roles = {'axis':'oś','measurement':'pomiar','reference':'odniesienie'}
     lines = []
     for s in document.sources:
-        text = ', '.join(roles[r] for r in s.roles)+': '+names[s.external_status]
+        text = ', '.join(roles.get(r,r.replace('additional_', 'model dodatkowy ')) for r in s.roles)+': '+names[s.external_status]
         if s.embedded_status == 'available':text += '; zgodna kopia w projekcie'
         elif s.embedded_status == 'damaged':text += '; kopia w projekcie uszkodzona'
         lines.append(text)

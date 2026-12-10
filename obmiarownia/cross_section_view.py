@@ -3,13 +3,15 @@
 Engine t (domiar) is negative left, positive right. Screen coordinates grow
 left to right in the same convention. No geometry is mirrored or negated.
 """
-from matplotlib.collections import LineCollection, PolyCollection
+from matplotlib.collections import LineCollection, PolyCollection, PathCollection
 from matplotlib.colors import to_hex
 
 from .cross_section_ui import section_status,format_chainage
+from .earthworks_snapshot import ProfileSection
+from .additional_models import model_label
 
 
-def draw_section(ax, section, dark=False, *, show_title=True):
+def draw_section(ax, section, dark=False, *, show_title=True, additional=()):
     bg, fg = ('#1B2732','#EDF3F5') if dark else ('#FFFFFF','#172832')
     ax.clear()
     ax.set_facecolor(bg)
@@ -23,7 +25,8 @@ def draw_section(ax, section, dark=False, *, show_title=True):
         ax.text(.5,.5,'Wykonaj obliczenia i wybierz przekrój w tabeli.',ha='center',va='center',
                 transform=ax.transAxes,color=fg)
         return
-    comp = section.comparison
+    profiles_only = isinstance(section,ProfileSection)
+    comp = None if profiles_only else section.comparison
     colors = {'measurement':'#ED9853' if dark else '#A54B12',
               'reference':'#75C9FF' if dark else '#1764A0'}
     points = []
@@ -34,7 +37,7 @@ def draw_section(ax, section, dark=False, *, show_title=True):
                 ax.add_collection(PolyCollection(polygons,facecolor=color,edgecolor=color,
                                                 alpha=.35,hatch=hatch,label=label))
                 points.extend(p for polygon in polygons for p in polygon)
-    for role, profile in [('measurement',section.measurement_profile),('reference',section.reference_profile)]:
+    for role, profile in (() if profiles_only else [('measurement',section.measurement_profile),('reference',section.reference_profile)]):
         if profile is None: continue
         spans = (comp.measurement_spans if role == 'measurement' else comp.reference_spans) if comp else tuple(
             s for f in profile.fragments for s in f.spans)
@@ -49,6 +52,15 @@ def draw_section(ax, section, dark=False, *, show_title=True):
         if profile.isolated_points:
             ax.scatter([p.t for p in profile.isolated_points],[p.h for p in profile.isolated_points],
                        color=colors[role],marker='o',label=name+' — kontakt punktowy')
+    for model,profile in additional:
+        segments = [[(s.start.t,s.start.h),(s.end.t,s.end.h)] for f in profile.fragments for s in f.spans]
+        if segments:
+            ax.add_collection(LineCollection(segments,colors=model.color,linewidths=2,label=model_label(model)))
+            points.extend(p for segment in segments for p in segment)
+        if profile.isolated_points:
+            ax.scatter([p.t for p in profile.isolated_points],[p.h for p in profile.isolated_points],
+                       color=model.color,label=model_label(model) if not segments else None)
+            points.extend((p.t,p.h) for p in profile.isolated_points)
     ax.autoscale_view()
     domain = comp.measurement_ranges if comp else ()
     if domain:
@@ -64,7 +76,8 @@ def draw_section(ax, section, dark=False, *, show_title=True):
     # Public geometry and display both use increasing offset: left negative.
     ax.text(0, 1.01, 'LEWA (−)', transform=ax.transAxes, ha='left', color=fg, fontsize=9)
     ax.text(1, 1.01, 'PRAWA (+)', transform=ax.transAxes, ha='right', color=fg, fontsize=9)
-    title = f'Przekrój {format_chainage(section.station)} | {section_status(section).split(";")[0]}'
+    title = f'Przekrój {format_chainage(section.station)}'
+    if not profiles_only: title += ' | '+section_status(section).split(';')[0]
     sampling=getattr(section,'sampling',None)
     if sampling and sampling.shifted:
         title+=f'\nPobranie {format_chainage(sampling.selected.frame.station)} (dokładnie {sampling.selected.frame.station!r} m)'
@@ -85,10 +98,11 @@ def legend_items(ax, *, complete=False, dark=False):
             symbol = '▧' if label == 'Wykop' else '▨'
         elif isinstance(handle,LineCollection):
             color = to_hex(handle.get_colors()[0])
-            symbol = '– –' if 'ekstrapolacja' in label else '···' if 'luka' in label else '━'
+            symbol = '– –' if label == 'Odniesienie — ekstrapolacja' else '···' if label in (
+                'Pomiar — luka połączona','Odniesienie — luka połączona') else '━'
         else:
             color = to_hex(handle.get_color()) if hasattr(handle,'get_color') else to_hex(handle.get_facecolor()[0])
-            symbol = '●' if 'kontakt' in label else '┆'
+            symbol = '●' if isinstance(handle,PathCollection) else '┆'
         items.append((symbol,label,color))
     if complete:
         # A stable key for every drawing style, including absent categories.

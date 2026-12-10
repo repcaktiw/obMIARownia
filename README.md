@@ -38,6 +38,10 @@ Zachowuje geometrię i diagnostykę wszystkich przekrojów; niepełne porównani
 blokuje tabelę bez pomijania przekrojów, gdy brakuje podpory spadku lub
 pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
 
+[Dodatkowe modele i same przekroje](docs/DODATKOWE_MODELE.md): zwijana lista TIN,
+niezależne zakresy kilometrażu/szerokości i generowanie profili bez robót ziemnych,
+z zapisem projektu i eksportem DXF również bez XML.
+
 [Instrukcja GUI przekrojów](docs/GUI_PRZEKROJE.md): wybór osi i powierzchni,
 ustawienia, sprawdzanie danych, tabela, wybór przekroju, wykres i diagnostyka.
 Moduły przełącza się w nagłówku, z zachowaniem ich stanu.

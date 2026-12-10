@@ -1,4 +1,8 @@
-# Plik projektu `.obmiar` — etap 1b
+# Plik projektu `.obmiar`
+
+Rozszerzenie modelu snapshotu do wersji 2 (roboty ziemne z modelami dodatkowymi
+i samodzielne profile) opisuje [Dodatkowe modele](DODATKOWE_MODELE.md).
+Poniższy opis dotyczy pierwotnego modelu wersji 1 i wspólnego kontenera ZIP.
 
 API `obmiarownia.project_file` zapisuje i odczytuje jeden pierwotny snapshot
 modułu **Przekroje poprzeczne**. Nie wymaga GUI, Mesh ani parsera LandXML.

@@ -207,6 +207,56 @@ class SavedTable:
 
 
 @dataclass(frozen=True)
+class SectionOptions:
+    chainage: Literal['range', 'whole_axis'] = 'range'
+    width: Literal['range', 'models'] = 'models'
+
+
+@dataclass(frozen=True)
+class AdditionalModel:
+    number: int
+    name: str
+    color: str
+    visible: bool
+    file_id: str
+    surface_index: int
+    surface_name: str
+    profiles: tuple[profile_data.TerrainProfile | None, ...] = ()
+    messages: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProfileSection:
+    frame: station_data.SectionFrame
+
+    @property
+    def station(self):
+        return self.frame.station
+
+    @property
+    def geometry_frame(self):
+        return self.frame
+
+
+@dataclass(frozen=True)
+class ProfilesSnapshot:
+    """Geometry-only result. Deliberately has no earthworks table or areas."""
+    schema_version: int
+    module: Literal['cross_sections']
+    snapshot_id: str
+    application_version: str
+    settings: SavedSettings
+    inputs: SnapshotContext
+    axis: SavedAxis
+    sections: tuple[ProfileSection, ...]
+    layout: station_data.SectionLayout
+    additional_models: tuple[AdditionalModel, ...]
+    next_model_number: int
+    options: SectionOptions
+    elapsed_seconds: float
+
+
+@dataclass(frozen=True)
 class EarthworksSnapshot:
     schema_version: int
     module: Literal['cross_sections']
@@ -225,6 +275,10 @@ class EarthworksSnapshot:
     issues: tuple[EarthworksIssue, ...]
     elapsed_seconds: float
     provenance_limitations: tuple[str, ...]
+
+    additional_models: tuple[AdditionalModel, ...] = ()
+    next_model_number: int = 1
+    options: SectionOptions | None = None
 
     @property
     def complete(self):

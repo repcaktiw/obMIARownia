@@ -3,7 +3,7 @@
 2D: independent modelspace entities, translated top to bottom at scale 1:1.
 3D: world E/N/H from the engine's actual sampling plane, never table frames.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from decimal import Decimal,InvalidOperation
 from math import ceil,floor,log10,sqrt,hypot,cos,sin
 from pathlib import Path
@@ -17,6 +17,8 @@ import ezdxf
 from ezdxf import units
 
 from .alignment import LineSegment,ArcSegment,ClothoidSegment
+from .earthworks_snapshot import ProfilesSnapshot
+from .additional_models import visible_profiles, model_label
 from .cross_section_ui import format_chainage,diagnostic_summary,diagnostic_level
 
 
@@ -99,13 +101,14 @@ def _section_ids(sections):
 
 
 def _indices(run,indices):
-    if not run.complete:raise DXFExportError('DXF wymaga kompletnego wyniku procesu; sprawdź diagnostykę.')
+    if not isinstance(run,ProfilesSnapshot) and not run.complete:raise DXFExportError('DXF wymaga kompletnego wyniku procesu; sprawdź diagnostykę.')
     chosen=tuple(range(len(run.sections))) if indices is None else tuple(indices)
     if not chosen:raise DXFExportError('Nie wybrano przekrojów do eksportu.')
     if any(type(i) is not int or not 0<=i<len(run.sections) for i in chosen):
         raise DXFExportError('Nieprawidłowy indeks przekroju.')
     if len(set(chosen))!=len(chosen):raise DXFExportError('Powtórzony indeks przekroju.')
     chosen=tuple(sorted(chosen,key=lambda i:(run.sections[i].station,i)))
+    if isinstance(run,ProfilesSnapshot):return chosen
     for i in chosen:
         s=run.sections[i]
         if s.areas is None or s.issues or (s.comparison is not None and not s.comparison.complete):
@@ -372,6 +375,12 @@ def _axis_vertices(segment):
 def _draw_plan(doc,run):
     doc.layers.new('OS_DROGI',dxfattribs={'color':6,'true_color':0xC060D0})
     for segment in run.axis.segments:
+        if hasattr(segment,'kind'):
+            cls = {'line':LineSegment,'arc':ArcSegment,'clothoid':ClothoidSegment}[segment.kind]
+            values = {f.name:getattr(segment,f.name) for f in fields(cls) if f.init}
+            for key in ('radius_start','radius_end'):
+                if key in values and values[key] is None:values[key] = float('inf')
+            segment = cls(**values)
         points,bound,endpoint_error=_axis_vertices(segment)
         _tag(doc.modelspace().add_lwpolyline(points,dxfattribs={'layer':'OS_DROGI'}),
             dict(schema=2,units='m',space='world_EN_plan',role='axis',origin='alignment',
@@ -382,13 +391,117 @@ def _draw_plan(doc,run):
                  approximation_bound_m=bound+endpoint_error))
 
 
-def build_dxf_documents(run,*,indices=None):
+def optional_geometry(models,index):
+    result = []
+    for model,profile in visible_profiles(models,index):
+        c,n = profile.line.center_en,profile.line.normal_en
+        def world(t,h):return c[0]+t*n[0],c[1]+t*n[1],h
+        for fragment in profile.fragments:
+            for span in fragment.spans:
+                local = ((span.start.t,span.start.h),(span.end.t,span.end.h))
+                result.append((model,ExportLine(f'additional_{model.number}','tin',local,
+                                                tuple(world(t,h) for t,h in local))))
+        for point in profile.isolated_points:
+            result.append((model,ExportLine(f'additional_{model.number}','tin_point',
+                ((point.t,point.h),),(world(point.t,point.h),))))
+    return tuple(result)
+
+
+def optional_layers(doc,prefix,models):
+    for model in models:
+        if model.visible:
+            doc.layers.new(f'{prefix}_dodatkowy_model_{model.number:02d}',
+                dxfattribs={'color':7,'true_color':int(model.color[1:],16)})
+
+
+def draw_optional(layout,geometry,prefix,meta,*,world):
+    for model,line in geometry:
+        attributes = {'layer':f'{prefix}_dodatkowy_model_{model.number:02d}'}
+        if len(line.local) == 1:
+            entity = layout.add_point(line.world[0] if world else line.local[0],dxfattribs=attributes)
+        elif world:entity = layout.add_polyline3d(line.world,dxfattribs=attributes)
+        else:entity = layout.add_lwpolyline(line.local,format='xy',dxfattribs=attributes)
+        _tag(entity,meta,role=line.role,origin=line.origin,
+             entity_kind='contact' if len(line.local)==1 else 'profile',model_name=model.name)
+
+
+def build_profiles_documents(run,models,indices=None):
+    """Geometry-only sheets with their own annotations; no fictitious areas."""
+    chosen = _indices(run,indices)
+    ids = _section_ids(run.sections)
+    prepared = {i:optional_geometry(models,i) for i in chosen}
+    points = [p for geometry in prepared.values() for _,line in geometry for p in line.local]
+    if points:
+        bounds = (min(0,min(p[0] for p in points))-1,min(p[1] for p in points)-1,
+                  max(0,max(p[0] for p in points))+1,max(p[1] for p in points)+1)
+    else:bounds = (-1,-1,1,1)  # view frame only, no invented profile geometry
+    xmin,ymin,xmax,ymax = bounds
+    d2,d3 = _new_document(),_new_document()
+    _draw_plan(d3,run)
+    cursor = 0.0
+    for i in chosen:
+        section,prefix = run.sections[i],ids[i]
+        optional_layers(d2,prefix,models);optional_layers(d3,prefix,models)
+        for doc in (d2,d3):
+            for key in ('annotation','frame','plan'):
+                suffix,aci,rgb,style = LAYERS[key]
+                attrs = {'color':aci}
+                if rgb is not None:attrs['true_color']=rgb
+                doc.layers.new(prefix+suffix,dxfattribs=attrs)
+        active = {m.number:m for m,_ in prepared[i]}
+        labels = [model_label(m) for m in active.values()]
+        top = ymax+3+len(labels)*.6
+        dy = cursor-top
+        frame = section.geometry_frame
+        common = dict(schema=3,result_kind='profiles_only',section_index=i,section_id=prefix,units='m',
+            nominal_station_m=section.station,sampling_station_m=frame.station,
+            sampling_center_en=frame.center_en,normal_en=frame.normal_en,plot_bounds_dH=bounds)
+        meta2 = dict(common,space='sheet_dH',sheet_translation_xy=(0,dy))
+        meta3 = dict(common,space='world_ENH',sheet_translation_xy=(0,0))
+        layout = d2.modelspace();first = len(layout)
+        draw_optional(layout,prepared[i],prefix,meta2,world=False)
+        draw_optional(d3.modelspace(),prepared[i],prefix,meta3,world=True)
+        layer = prefix+LAYERS['frame'][0]
+        rect = (xmin-4,ymin-2,max(xmax+1,xmin+50),top)
+        for vertices in ([(xmin,ymin),(xmax,ymin),(xmax,ymax),(xmin,ymax)],
+                         [(rect[0],rect[1]),(rect[2],rect[1]),(rect[2],rect[3]),(rect[0],rect[3])]):
+            _tag(layout.add_lwpolyline(vertices,close=True,dxfattribs={'layer':layer}),meta2,role='annotation',origin='frame')
+        _tag(layout.add_line((0,ymin),(0,ymax),dxfattribs={'layer':layer}),meta2,role='annotation',origin='axis')
+        text = f'PRZEKRÓJ km {format_chainage(section.station)} / ID {prefix} — same profile'
+        _tag(layout.add_text(text,dxfattribs={'layer':prefix+'_opis','height':.35,
+             'insert':(xmin,top-.7)}),meta2,role='annotation',origin='description')
+        for row,model in enumerate(active.values()):
+            _tag(layout.add_text(model_label(model),dxfattribs={'layer':f'{prefix}_dodatkowy_model_{model.number:02d}',
+                'height':.25,'insert':(xmin,top-1.4-row*.6)}),meta2,role='annotation',origin='legend')
+        for value in _ticks(xmin,xmax):
+            _tag(layout.add_text(f'{value:.2f}',dxfattribs={'layer':layer,'height':.22,
+                'insert':(value,ymin-.5)}),meta2,role='annotation',origin='offset_label')
+        for value in _ticks(ymin,ymax):
+            _tag(layout.add_text(f'{value:.2f}',dxfattribs={'layer':layer,'height':.22,
+                'insert':(xmin-3.5,value)}),meta2,role='annotation',origin='height_label')
+        for entity in islice(layout,first,None):entity.translate(0,dy,0)
+        cursor = rect[1]+dy-SHEET_GAP_M
+        c,n = frame.center_en,frame.normal_en
+        domain = run.settings.t_range or (xmin+1,xmax-1)
+        _tag(d3.modelspace().add_lwpolyline([(c[0]+t*n[0],c[1]+t*n[1]) for t in domain],
+            dxfattribs={'layer':prefix+'_linia_przekroju'}),meta3,role='section_plan',origin='frame')
+    for doc in (d2,d3):
+        audit = doc.audit()
+        if audit.errors or audit.fixes:raise DXFExportError('Wewnętrzna kontrola struktury DXF wykryła problem.')
+    return d2,d3,chosen,tuple(ids[i] for i in chosen)
+
+
+def build_dxf_documents(run,*,indices=None,additional_models=None):
     """Build both complete documents before writing any file."""
+    models = getattr(run,'additional_models',()) if additional_models is None else additional_models
+    if isinstance(run,ProfilesSnapshot):return build_profiles_documents(run,models,indices)
     chosen=_indices(run,indices)
     ids=_section_ids(run.sections)
     d2,d3=_new_document(),_new_document()
     prepared=tuple((run.sections[i],section_lines(run.sections[i])) for i in chosen)
-    bounds=_plot_bounds(prepared)
+    optional = {i:optional_geometry(models,i) for i in chosen}
+    bounds=_plot_bounds(tuple((section,(*lines,*(line for _,line in optional[i])))
+                             for i,(section,lines) in zip(chosen,prepared,strict=True)))
     header_rows=max(len(_description(section,ids[i]).split('\\P'))
                     for i,(section,_) in zip(chosen,prepared,strict=True))
     _draw_plan(d3,run)
@@ -396,6 +509,7 @@ def build_dxf_documents(run,*,indices=None):
     for index,(section,lines) in zip(chosen,prepared,strict=True):
         section=run.sections[index];section_id=ids[index]
         names2,names3=_layers(d2,section_id),_layers(d3,section_id)
+        optional_layers(d2,section_id,models);optional_layers(d3,section_id,models)
         layout=d2.modelspace()
         first_entity=len(layout)
         top=bounds[3]+4+header_rows*.55
@@ -404,6 +518,8 @@ def build_dxf_documents(run,*,indices=None):
         meta2.update(plot_bounds_dH=bounds,description_rows=header_rows)
         meta3=_metadata(section,index,section_id,'world_ENH',0)
         _draw_geometry(layout,section,lines,names2,meta2,world=False)
+        draw_optional(layout,optional[index],section_id,meta2,world=False)
+        draw_optional(d3.modelspace(),optional[index],section_id,meta3,world=True)
         rect=_annotations(layout,section,section_id,names2,meta2,bounds,header_rows)
         # Bake placement into each entity. No INSERT, section block or GROUP:
         # outlines, hatches, profiles, texts and frame elements are independent.
@@ -430,7 +546,7 @@ def build_dxf_documents(run,*,indices=None):
     return d2,d3,chosen,tuple(ids[i] for i in chosen)
 
 
-def export_sections_dxf(run,base_path,*,indices=None,overwrite=False):
+def export_sections_dxf(run,base_path,*,indices=None,overwrite=False,additional_models=None):
     """Save <base>_przekroje_2D.dxf and <base>_profile_3D.dxf.
 
     Stage both files before publishing. Each file replacement is atomic;
@@ -440,7 +556,7 @@ def export_sections_dxf(run,base_path,*,indices=None,overwrite=False):
     if not overwrite:
         for path in paths:
             if path.exists():raise FileExistsError(f'Plik już istnieje: {path}')
-    d2,d3,chosen,ids=build_dxf_documents(run,indices=indices)
+    d2,d3,chosen,ids=build_dxf_documents(run,indices=indices,additional_models=additional_models)
     staged=[]
     try:
         for doc,path in zip((d2,d3),paths,strict=True):

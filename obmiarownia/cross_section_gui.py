@@ -1,6 +1,7 @@
 """First working cross-section UI, hosted by the existing application worker."""
 from pathlib import Path
 import tkinter as tk
+import gc
 from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
@@ -16,8 +17,10 @@ from .cross_section_ui import (
 from .cross_section_view import draw_section,legend_items,scale_description
 from .gui import PANEL, AUX, TEXT, ACCENT, WARNING
 from .project_gui import ProjectPanelMixin
+from .additional_models_gui import AdditionalModelsMixin, CHAINAGE_LABELS, WIDTH_LABELS
+from .additional_models import visible_profiles, regenerate_models, profile_status
 from .project_session import prepare_project, calculate_project
-from .earthworks_snapshot import EarthworksSnapshot
+from .earthworks_snapshot import EarthworksSnapshot, ProfilesSnapshot
 from .gui_components import FullTextHint, ResultTabs, DataPanel, source_header, ActionMenu
 from .station_picker import StationPicker
 from .volume_cards import VolumeCards
@@ -32,7 +35,7 @@ class SectionCanvas(FigureCanvasTkAgg):
             super().draw()
 
 
-class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
+class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
     def __init__(self, app):
         super().__init__(app, fg_color='transparent')
         self.app = app
@@ -74,6 +77,17 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             FullTextHint(label,lambda w=label:w.cget('text'))
             FullTextHint(menu,lambda r=role:self.source_descriptions.get(r,self.menus[r].get()))
             row += 4
+        row = self.init_additional(row)
+        self.chainage_mode = tk.StringVar(value=CHAINAGE_LABELS['range'])
+        self.width_mode = tk.StringVar(value=WIDTH_LABELS['models'])
+        for title,var,values in [('Zakres kilometrażu',self.chainage_mode,CHAINAGE_LABELS),
+                                 ('Szerokość przekroju',self.width_mode,WIDTH_LABELS)]:
+            app.label(self.form,title,anchor='w').grid(row=row,column=0,sticky='ew',padx=8,pady=(5,2))
+            choice = ctk.CTkOptionMenu(self.form,variable=var,values=list(values.values()),
+                fg_color=AUX,button_color=ACCENT,text_color=TEXT,dynamic_resizing=False)
+            choice.grid(row=row+1,column=0,sticky='ew',padx=8)
+            self.controls.append(choice)
+            row += 2
         for key,title in [('start','Początek kilometrażu [m]'),('end','Koniec kilometrażu [m]'),('step','Krok przekrojów [m]')]:
             app.label(self.form,title,anchor='w').grid(row=row,column=0,sticky='ew',padx=8,pady=(5,2))
             entry = ctk.CTkEntry(self.form,textvariable=self.variables[key],fg_color=AUX,text_color=TEXT)
@@ -104,6 +118,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             entry = ctk.CTkEntry(self.form,textvariable=self.variables[key],fg_color=AUX,text_color=TEXT)
             entry.grid(row=row+1,column=0,sticky='ew',padx=8)
             self.controls.append(entry)
+            self.entries[key] = entry
             row += 2
         app.label(self.form,'Puste granice domiaru: rzeczywisty zasięg pomiaru.\nModele i oś muszą mieć zgodny układ\ni jednostki w metrach.',
                   wraplength=230,justify='left',font=ctk.CTkFont(size=11)).grid(row=row,column=0,padx=8,pady=12)
@@ -193,7 +208,8 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.sampling_label.configure(text_color=WARNING)
         self.full_section_status = ''
         FullTextHint(self.section_status_label,lambda:self.full_section_status)
-        self.legend_frame = ctk.CTkFrame(plot_view,fg_color='transparent')
+        self.legend_frame = ctk.CTkScrollableFrame(plot_view,fg_color='transparent',height=60)
+        self.legend_frame._scrollbar.configure(height=20)
         self.legend_frame.grid(row=3,column=0,sticky='ew',padx=4,pady=(2,0))
         self.legend_font = ctk.CTkFont(size=11)
         self.legend_signature = None
@@ -202,7 +218,10 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.canvas.mpl_connect('draw_event',self.update_scale)
         self.workspace.bind('<Configure>',self.resize_summary)
         self.check_button = app.button(app.footer,'Sprawdź dane',self.prepare,width=135)
-        self.calculate_button = app.button(app.footer,'Oblicz przekroje',self.calculate,primary=True,width=150)
+        self.calculate_button = app.button(app.footer,'Oblicz roboty ziemne',self.calculate,primary=True,width=160)
+        self.generate_button = app.button(app.footer,'Generuj same przekroje',self.generate_only,width=165)
+        self.chainage_mode.trace_add('write',lambda *_:self.invalidate())
+        self.width_mode.trace_add('write',lambda *_:self.invalidate())
         for key,var in self.variables.items():
             var.trace_add('write',lambda *_,k=key:self.setting_changed(k))
         self.vertices.trace_add('write',lambda *_:self.invalidate())
@@ -244,7 +263,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def resize_summary(self,event):
         # CTkFrame.bind routes Configure through its internal canvas, so the
         # event.widget is not the public frame. Convert physical to CTk units.
-        width = max(200,int(self.workspace.winfo_width()/self.workspace._get_widget_scaling())-24)
+        width = max(200,int(self.workspace.winfo_width()/self.workspace._get_widget_scaling())-44)
         self.summary.configure(wraplength=width)
         self.scale_label.configure(wraplength=width)
         self.sampling_label.configure(wraplength=width)
@@ -274,6 +293,10 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def setting_changed(self,key):
         if self.updating: return
+        if key in ('t_min','t_max') and self.variables[key].get().strip():
+            self.updating = True
+            self.width_mode.set(WIDTH_LABELS['range'])
+            self.updating = False
         if key in self.boundaries:
             field = self.boundaries[key]
             if not field.edit(self.variables[key].get()): return
@@ -341,14 +364,16 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             self.updating = False
         self.invalidate()
 
-    def request(self):
-        return SectionRequest(self.paths['axis'],self.selected_source('axis').index,
-            self.paths['measurement'],self.selected_source('measurement').index,
-            self.paths['reference'],self.selected_source('reference').index,
-            self.boundaries['start'].request_text('Początek kilometrażu'),
-            self.boundaries['end'].request_text('Koniec kilometrażu'),self.variables['step'].get(),
-            mode_value(self.variables['mode'].get()),
-            self.vertices.get(),self.variables['t_min'].get(),self.variables['t_max'].get())
+    def request(self,profiles_only=False):
+        options = self.section_options()
+        selected = lambda role:self.selected_source(role).index if self.paths[role] and role in self.choices else 0
+        return SectionRequest(self.paths['axis'],selected('axis'),
+            self.paths['measurement'],selected('measurement'),self.paths['reference'],selected('reference'),
+            '' if options.chainage == 'whole_axis' else self.boundaries['start'].request_text('Początek kilometrażu'),
+            '' if options.chainage == 'whole_axis' else self.boundaries['end'].request_text('Koniec kilometrażu'),
+            self.variables['step'].get(),mode_value(self.variables['mode'].get()),self.vertices.get(),
+            self.variables['t_min'].get() if options.width == 'range' else '',
+            self.variables['t_max'].get() if options.width == 'range' else '')
 
     def prepare(self):
         if self.app.busy or not all(self.paths.values()): return
@@ -399,16 +424,29 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             value,snapshot = payload
             if token != self.project.token:return
             if self.ui_state.set_result(value,revision):
-                self.project.calculated(snapshot,self.prepared_paths,token)
+                self.project.calculated(snapshot,{**paths,**self.prepared_paths},token)
                 self.show_result();self.project_caption()
             else: self.app.status.configure(text='Odrzucono nieaktualny wynik — ustawienia zmienione')
         context = self.prepared_context
-        self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',lambda:calculate_project(prepared,context),done,on_error=self.failed)
+        models,files,paths = self.project.models,self.project.model_files,self.project.physical_paths()
+        next_number,options = self.project.next_model_number,self.section_options()
+        def work():
+            value,snapshot = calculate_project(prepared,context)
+            if models or next_number != 1:
+                snapshot = regenerate_models(snapshot,models,files,paths,next_number,options)
+            else:
+                from dataclasses import replace
+                snapshot = replace(snapshot,schema_version=2,options=options)
+            return value,snapshot
+        self.app.start_job('Obliczanie przekrojów… trwa praca w tle.',work,done,on_error=self.failed)
 
     def export_report(self,kind,path=None,*,overwrite=False):
         from .earthworks_report import build_report
         from .earthworks_report_export import export_pdf,export_xlsx
         if self.app.busy: return
+        if isinstance(self.ui_state.run,ProfilesSnapshot):
+            messagebox.showinfo('Raport robót ziemnych','Same przekroje nie zawierają wyników robót ziemnych.',parent=self.app)
+            return
         try:
             report = build_report(self.ui_state.run)
             exporter = {'PDF':export_pdf,'XLSX':export_xlsx}[kind]
@@ -430,9 +468,10 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def export_dxf(self,path=None,*,overwrite=False):
         from .dxf_export import export_paths,export_sections_dxf
         run = self.ui_state.run
-        if self.app.busy or run is None or not run.complete or isinstance(run,EarthworksSnapshot): return
+        if self.app.busy or run is None or (not isinstance(run,ProfilesSnapshot) and not run.complete): return
         if path is None:
-            source=run.measurement_model.source or self.paths.get('measurement') or 'pomiar'
+            source=(run.axis.info.source if isinstance(run,ProfilesSnapshot) else
+                run.measurement.source if isinstance(run,EarthworksSnapshot) else run.measurement_model.source) or 'przekroje'
             initial=Path(source).stem+'_przekroje_2D.dxf'
             path = filedialog.asksaveasfilename(parent=self.app,title='Eksport: przekroje 2D i profile 3D',
                 initialfile=initial,
@@ -447,10 +486,15 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             self.app.set_text(self.details,f'Zapisano DXF 2007 w metrach:\n{result.path_2d}\n{result.path_3d}\n'
                 '2D: wspólne ramki 1:1, domiar / rzędna, kolejność od góry. '
                 '3D: rzeczywiste E/N/H pobrania; stan z chwili eksportu.\n'+'\n'.join(result.warnings))
+        models = self.project.models
         self.app.start_job('Zapisywanie plików DXF 2D i 3D…',
-            lambda:export_sections_dxf(run,path,overwrite=overwrite),done,on_error=self.failed)
+            lambda:export_sections_dxf(run,path,overwrite=overwrite,additional_models=models),done,on_error=self.failed)
 
     def show_result(self):
+        if isinstance(self.ui_state.run,ProfilesSnapshot):
+            self.show_profiles_result();return
+        self.tree.configure(displaycolumns='#all')
+        self.totals.grid()
         run = self.ui_state.run
         self.station_choice.set_stations(s.station for s in run.sections)
         for tree in (self.tree,self.warning_tree): tree.delete(*tree.get_children())
@@ -488,6 +532,8 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.refresh(self.app.busy)
 
     def update_details(self):
+        if isinstance(self.ui_state.run,ProfilesSnapshot):
+            self.profile_details();return
         section = self.ui_state.section
         if section is None: return
         index = self.ui_state.selected
@@ -546,6 +592,11 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         if self.project.loaded:
             from .project_session import source_description
             lines[:0] = ['PROJEKT PRZEKROJÓW: '+str(self.project.path),source_description(self.project.loaded),'']
+        if self.project.models:
+            lines.append('\nDODATKOWE MODELE (poza obliczeniami robót ziemnych)')
+            for model in self.project.models:
+                from .additional_models import model_label
+                lines.extend([model_label(model),*model.messages])
         self.app.set_text(self.details,'\n'.join(lines))
 
     def navigate(self,delta):
@@ -555,15 +606,23 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def redraw(self):
         section = self.ui_state.section
-        draw_section(self.axes,section,self.app.theme.get(),show_title=False)
+        draw_section(self.axes,section,self.app.theme.get(),show_title=False,
+            additional=visible_profiles(self.project.models,self.ui_state.selected))
+        profiles_only = isinstance(self.ui_state.run,ProfilesSnapshot)
         if section:
             self.station_choice.select(self.ui_state.selected)
-            self.full_section_status = section_status(section)
-            self.section_status_label.configure(text=self.full_section_status.split(';')[0],
-                text_color=TEXT if section.status=='valid' else WARNING)
-            values = table_values(self.ui_state.run,self.ui_state.selected)
-            partial = ' (pola częściowe)' if section.comparison and not section.comparison.complete else ''
-            self.section_areas_label.configure(text=f'Wykop {values[1]} m² · Nasyp {values[2]} m²'+partial)
+            if profiles_only:
+                self.full_section_status = profile_status(self.ui_state.run,self.ui_state.selected)
+                self.section_status_label.configure(text=self.full_section_status,text_color=TEXT)
+                self.section_areas_label.grid_remove()
+            else:
+                self.section_areas_label.grid()
+                self.full_section_status = section_status(section)
+                self.section_status_label.configure(text=self.full_section_status.split(';')[0],
+                    text_color=TEXT if section.status=='valid' else WARNING)
+                values = table_values(self.ui_state.run,self.ui_state.selected)
+                partial = ' (pola częściowe)' if section.comparison and not section.comparison.complete else ''
+                self.section_areas_label.configure(text=f'Wykop {values[1]} m² · Nasyp {values[2]} m²'+partial)
         else:
             self.full_section_status = 'Brak przekroju'
             self.section_status_label.configure(text='Brak przekroju',text_color=TEXT)
@@ -579,15 +638,18 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.canvas.draw_idle()
 
     def layout_legend(self,width=None):
-        width = width or max(200,int(self.workspace.winfo_width()/self.workspace._get_widget_scaling())-24)
+        width = width or max(200,int(self.workspace.winfo_width()/self.workspace._get_widget_scaling())-44)
         width = max(160,int(width))
-        items = legend_items(self.axes,complete=True,dark=self.app.theme.get())
+        items = legend_items(self.axes,complete=not isinstance(self.ui_state.run,ProfilesSnapshot),dark=self.app.theme.get())
         scale = self.workspace._get_widget_scaling()
         cells=[]
         x,row=0,0
         for symbol,label,color in items:
-            short = label.replace('Pomiar — luka połączona','Luka pomiaru').replace(
-                'Odniesienie — luka połączona','Luka odniesienia').replace('Odniesienie — ekstrapolacja','Ekstrapolacja odniesienia')
+            short = {'Pomiar — luka połączona':'Luka pomiaru',
+                     'Odniesienie — luka połączona':'Luka odniesienia',
+                     'Odniesienie — ekstrapolacja':'Ekstrapolacja odniesienia'}.get(label,label)
+            while len(short)>5 and self.legend_font.measure(short)>width-46:
+                short = short[:-2].rstrip('…')+'…'
             required = (32 if label in ('Wykop','Nasyp') else 26)+6+self.legend_font.measure(short)
             if x and x+required>width:row+=1;x=0
             cells.append((row,symbol,label,short,color))
@@ -595,7 +657,9 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         signature = items,tuple(cell[0] for cell in cells),self.app.theme.get(),scale
         if signature != self.legend_signature:
             self.legend_signature = signature
+            self.legend_frame.configure(height=min(100,max(20,(row+1)*20)))
             for child in self.legend_frame.winfo_children(): child.destroy()
+            gc.collect()
             x,row = 0,0
             legend_row = ctk.CTkFrame(self.legend_frame,fg_color='transparent')
             legend_row.grid(row=0,column=0,sticky='w')
@@ -616,7 +680,9 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
                             (start+12)*scale,(1 if label=='Wykop' else 13)*scale,fill=color)
                 else:
                     ctk.CTkLabel(cell,text=symbol,text_color=color,width=26,height=20,font=ctk.CTkFont(size=12)).pack(side='left')
-                self.app.label(cell,short,font=self.legend_font,height=20).pack(side='left')
+                text = self.app.label(cell,short,font=self.legend_font,height=20)
+                text.pack(side='left')
+                if short != label:FullTextHint(text,lambda value=label:value)
 
     def update_scale(self,event):
         text = scale_description(self.axes) if self.ui_state.section else 'Widok zgodnie ze wzrostem kilometrażu: lewa strona (−), oś (0), prawa strona (+).'
@@ -654,22 +720,30 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def refresh(self,busy):
         run = self.ui_state.run
         self.export_menu.configure(state='normal')
-        reports=not busy and run is not None and bool(run.sections)
-        dxf=not busy and run is not None and run.complete and not isinstance(run,EarthworksSnapshot)
+        profiles_only = isinstance(run,ProfilesSnapshot)
+        reports=not busy and run is not None and bool(run.sections) and not profiles_only
+        dxf=not busy and run is not None and (profiles_only or run.complete)
         for i,label in enumerate(('Raport PDF…','Raport XLSX…','DXF 2D i 3D…')):
             enabled=reports if i<2 else dxf
-            reason=('trwa operacja' if busy else 'brak aktualnych wyników' if run is None or not run.sections else
-                'wymaga obliczenia z XML' if isinstance(run,EarthworksSnapshot) else 'wymaga kompletnej tabeli')
+            reason=('same przekroje — brak robót ziemnych' if profiles_only and i<2 else 'trwa operacja' if busy else 'brak aktualnych wyników' if run is None or not run.sections else
+                'wymaga kompletnej tabeli')
             self.export_menu.menu.entryconfigure(i,state='normal' if enabled else 'disabled',
                 label=label if enabled else label+' — '+reason)
         self.project_actions.configure(state='normal' if not busy and self.app.active_module=='Przekroje poprzeczne' else 'disabled')
         for i in range(4):
             self.project_actions.menu.entryconfigure(i,state='normal' if not busy and (i<2 or self.project.can_save) else 'disabled')
+        self.render_additional()
         for widget in self.controls: widget.configure(state='disabled' if busy else 'normal')
         for role,menu in self.menus.items(): menu.configure(state='normal' if not busy and role in self.choices and self.paths[role] else 'disabled')
         self.check_button.configure(state='normal' if not busy and all(self.paths.values()) else 'disabled')
         can_calculate=not busy and self.ui_state.prepared
         self.calculate_button.configure(state='normal' if can_calculate else 'disabled',fg_color=ACCENT if can_calculate else AUX)
+        options = self.section_options()
+        for key in ('start','end'):
+            self.entries[key].configure(state='disabled' if busy or options.chainage == 'whole_axis' else 'normal')
+        for key in ('t_min','t_max'):
+            self.entries[key].configure(state='disabled' if busy or options.width == 'models' else 'normal')
+        self.generate_button.configure(state='normal' if not busy and self.paths['axis'] and self.project.models else 'disabled')
         index = self.ui_state.selected
         self.station_choice.configure(state='readonly' if not busy and run is not None and run.sections else 'disabled')
         self.previous.configure(state='normal' if not busy and index is not None and index > 0 else 'disabled')

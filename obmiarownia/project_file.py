@@ -12,7 +12,7 @@ import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 from zlib import error as DecompressionError
 
-from .earthworks_snapshot import EarthworksSnapshot
+from .earthworks_snapshot import EarthworksSnapshot, ProfilesSnapshot
 from ._snapshot_codec import (
     ProjectError, UnsupportedProjectVersion, encode_snapshot, decode_snapshot,
     parse_json, json_bytes, digest_ok,
@@ -52,7 +52,7 @@ class SourceState:
 @dataclass(frozen=True)
 class LoadedProject:
     path: Path
-    snapshot: EarthworksSnapshot
+    snapshot: EarthworksSnapshot | ProfilesSnapshot
     attachments: tuple[EmbeddedFile, ...]
     sources: tuple[SourceState, ...]
     warnings: tuple[str, ...]
@@ -181,6 +181,8 @@ def _sources(snapshot, base, attachments, check):
     roles = {}
     for s in snapshot.inputs.selections:
         roles.setdefault(s.file_id, []).append(s.role)
+    for model in snapshot.additional_models:
+        roles.setdefault(model.file_id,[]).append(f'additional_{model.number:02d}')
     states = []
     for file_id, selected_roles in roles.items():
         f = files.get(file_id)
@@ -218,7 +220,7 @@ def load_project(path, *, check_sources=True):
                 raise ProjectError('Snapshot nie zgadza się z manifestem.')
             files = {f.file_id:f for f in snapshot.inputs.files}
             attachments, warnings = [], []
-            role_ids = {s.file_id for s in snapshot.inputs.selections} | {a.file_id for a in snapshot.inputs.attachments}
+            role_ids = {s.file_id for s in snapshot.inputs.selections} | {a.file_id for a in snapshot.inputs.attachments} | {m.file_id for m in snapshot.additional_models}
             for item in manifest['attachments']:
                 f = files.get(item['file_id'])
                 if (f is None or f.file_id not in role_ids or f.sha256 != item['sha256']
@@ -311,8 +313,8 @@ def save_project(path, result, *, include_sources=False, include_cad=False,
         raise ProjectError('Plik projektu musi mieć rozszerzenie .obmiar.')
     previous = result if isinstance(result,LoadedProject) else None
     snapshot = previous.snapshot if previous else result
-    if type(snapshot) is not EarthworksSnapshot:
-        raise ProjectError('Wymagany EarthworksSnapshot lub LoadedProject.')
+    if type(snapshot) not in (EarthworksSnapshot,ProfilesSnapshot):
+        raise ProjectError('Wymagany wynik przekrojów lub LoadedProject.')
     encode_snapshot(snapshot)  # Validate even when no attachments are selected.
     initial = _guard_existing(path,overwrite)
     base = Path(source_base_dir).resolve() if source_base_dir is not None else previous.path.parent if previous else path.parent
@@ -330,6 +332,7 @@ def save_project(path, result, *, include_sources=False, include_cad=False,
         if any(s.file_id is None for s in snapshot.inputs.selections):
             raise ProjectError('Nie zapisano plików wszystkich źródeł; uzupełnij SnapshotContext.')
         chosen.update(s.file_id for s in snapshot.inputs.selections)
+        chosen.update(m.file_id for m in snapshot.additional_models)
         chosen.update(a.file_id for a in snapshot.inputs.attachments if a.role == 'source_landxml')
     if include_cad:
         chosen.update(a.file_id for a in snapshot.inputs.attachments if a.role.startswith('cad_'))

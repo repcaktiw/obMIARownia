@@ -402,7 +402,7 @@ def test_binary_fingerprints_can_be_disabled_for_completely_offline_view(tmp_pat
 
 def test_newer_snapshot_inside_known_container_is_not_overwritten(tmp_path):
     snap = result(tmp_path);path = tmp_path/'p.obmiar';F.save_project(path,snap)
-    rewrite(path,lambda data:alter_snapshot(data,lambda d:d.update(schema_version=2)))
+    rewrite(path,lambda data:alter_snapshot(data,lambda d:d.update(schema_version=3)))
     raw = path.read_bytes()
     with pytest.raises(F.UnsupportedProjectVersion):F.load_project(path)
     with pytest.raises(F.UnsupportedProjectVersion):F.save_project(path,snap,overwrite=True)

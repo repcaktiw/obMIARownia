@@ -564,7 +564,7 @@ class App(ctk.CTk):
         self.module_menu.set(name)
         self.title(f'{APP_NAME} {__version__} | {name}')
         for widget in (self.body,self.cross_panel,self.calc_button,self.pdf_button,self.xml_button,
-                       self.cross_panel.check_button,self.cross_panel.calculate_button):
+                       self.cross_panel.check_button,self.cross_panel.calculate_button,self.cross_panel.generate_button):
             # Clear CTk's saved geometry too: grid_remove leaves it eligible
             # for automatic remapping on a later DPI/scaling notification.
             widget.grid_forget()
@@ -577,7 +577,8 @@ class App(ctk.CTk):
             self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=OUTER_MARGIN,pady=OUTER_MARGIN)
             self.cross_panel.apply_theme()
             self.cross_panel.check_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
-            self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=(6,12),pady=6)
+            self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=4,pady=6)
+            self.cross_panel.generate_button.grid(row=0,column=3,rowspan=2,padx=(4,12),pady=6)
         self.status.configure(text=self.module_status.get(name,'Gotowy — wybierz dane modułu'))
         self.layout_header()
         self.refresh()
