@@ -67,8 +67,9 @@ def main():
         assert p.ui_state.selected == 0
         assert [p.tree.item(i,'values') for i in p.tree.get_children()] == rows
         assert all(s.external_status == 'missing' and s.embedded_status == 'available' for s in p.project.loaded.sources)
+        assert all(label.cget('text')=='brak XML' and label.winfo_ismapped() for label in p.labels.values())
         assert p.check_button.cget('state') == 'disabled'
-        assert p.export_button.cget('state') == 'disabled'
+        assert p.export_menu.entry_state(2) == 'disabled'
         p.select(2);p.tabs.set('Przekrój')
         assert p.ui_state.section.comparison == before.comparison
         assert p.ui_state.section.diagnostics == before.diagnostics
@@ -80,6 +81,8 @@ def main():
         p.open_project(destination);wait(app)
         assert any('measurement' in s.roles and s.external_status == 'changed' for s in p.project.loaded.sources)
         assert p.paths['measurement'] is None and 'ZMIENIONE' in p.labels['measurement'].cget('text')
+        assert p.labels['measurement'].winfo_ismapped()
+        assert '\n' not in p.labels['measurement'].cget('text')
         assert p.ui_state.run.table.total_fill_volume == 90000
         p.select(2)
         app.geometry('860x680');app.update();p.toggle_form()

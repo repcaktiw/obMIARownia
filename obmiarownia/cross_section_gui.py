@@ -18,7 +18,10 @@ from .gui import PANEL, AUX, TEXT, ACCENT, WARNING
 from .project_gui import ProjectPanelMixin
 from .project_session import prepare_project, calculate_project
 from .earthworks_snapshot import EarthworksSnapshot
-from .gui_components import FullTextHint, ResultTabs
+from .gui_components import FullTextHint, ResultTabs, DataPanel, source_header, ActionMenu
+from .station_picker import StationPicker
+from .volume_cards import VolumeCards
+from .gui_style import PANEL_GAP, PANEL_INSET, PANEL_RADIUS
 
 
 class SectionCanvas(FigureCanvasTkAgg):
@@ -47,25 +50,29 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.vertices = tk.BooleanVar(value=False)
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(1, weight=1)
-        self.form = ctk.CTkScrollableFrame(self,width=255,fg_color=PANEL,label_text='DANE PRZEKROJÓW')
-        self.form.grid(row=1,column=0,sticky='nsew',padx=(0,10))
+        self.data_panel=DataPanel(self,app,'DANE PRZEKROJÓW',self.toggle_form)
+        self.data_panel.grid(row=1,column=0,sticky='nsew',padx=(0,PANEL_GAP))
+        self.form=self.data_panel.content
+        self.toggle_button=self.data_panel.toggle
+        self.data_reopen=app.button(self,'▶\nPokaż\ndane',self.toggle_form,width=46,height=68)
+        FullTextHint(self.data_reopen,lambda:'Pokaż dane przekrojów')
         self.form.grid_columnconfigure(0,weight=1)
-        self.labels, self.menus = {}, {}
+        self.labels, self.menus, self.source_descriptions = {}, {}, {}
+        self.source_label_grid = {}
         row = 0
         for role,title in [('axis','Oś LandXML'),('measurement','Model pomiaru'),('reference','Teren odniesienia')]:
-            app.label(self.form,title,font=ctk.CTkFont(weight='bold')).grid(row=row,column=0,sticky='w',padx=8,pady=(6,2))
-            button = app.button(self.form,'Otwórz LandXML…',lambda r=role:self.open_source(r))
-            button.configure(height=30)
-            button.grid(row=row+1,column=0,sticky='ew',padx=8)
+            section,button=source_header(self.form,app,title,lambda r=role:self.open_source(r))
+            section.grid(row=row,column=0,sticky='ew',padx=8,pady=(6,2))
             label = app.label(self.form,'Nie wybrano pliku',wraplength=230,justify='left',anchor='w',font=ctk.CTkFont(size=11))
-            label.grid(row=row+2,column=0,sticky='ew',padx=8,pady=2)
+            self.source_label_grid[role] = dict(row=row+2,column=0,sticky='ew',padx=8,pady=2)
+            label.grid(**self.source_label_grid[role])
             menu = ctk.CTkOptionMenu(self.form,values=['Brak danych'],command=lambda _,r=role:self.source_selected(r),
                 fg_color=AUX,button_color=ACCENT,text_color=TEXT,dynamic_resizing=False)
             menu.grid(row=row+3,column=0,sticky='ew',padx=8)
             self.controls.extend((button,menu))
             self.labels[role],self.menus[role] = label,menu
             FullTextHint(label,lambda w=label:w.cget('text'))
-            FullTextHint(menu,lambda w=menu:w.get())
+            FullTextHint(menu,lambda r=role:self.source_descriptions.get(r,self.menus[r].get()))
             row += 4
         for key,title in [('start','Początek kilometrażu [m]'),('end','Koniec kilometrażu [m]'),('step','Krok przekrojów [m]')]:
             app.label(self.form,title,anchor='w').grid(row=row,column=0,sticky='ew',padx=8,pady=(5,2))
@@ -100,47 +107,32 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             row += 2
         app.label(self.form,'Puste granice domiaru: rzeczywisty zasięg pomiaru.\nModele i oś muszą mieć zgodny układ\ni jednostki w metrach.',
                   wraplength=230,justify='left',font=ctk.CTkFont(size=11)).grid(row=row,column=0,padx=8,pady=12)
-        self.workspace = ctk.CTkFrame(self,fg_color=PANEL)
+        self.workspace = ctk.CTkFrame(self,fg_color=PANEL,corner_radius=PANEL_RADIUS)
         self.workspace.grid(row=1,column=1,sticky='nsew')
         self.workspace.grid_columnconfigure(0,weight=1)
         self.workspace.grid_rowconfigure(3,weight=1)
         self.result_bar = ctk.CTkFrame(self.workspace,fg_color='transparent')
-        self.result_bar.grid(row=0,column=0,sticky='ew',padx=6,pady=3)
+        self.result_bar.grid(row=0,column=0,sticky='ew',padx=PANEL_INSET,pady=(PANEL_INSET,3))
         self.result_bar.grid_columnconfigure(0,weight=1)
         self.view_actions = ctk.CTkFrame(self.result_bar,fg_color='transparent')
         self.view_actions.grid(row=0,column=0,sticky='w')
-        self.toggle_button = app.button(self.view_actions,'Ukryj dane',self.toggle_form,width=90,height=30)
-        self.toggle_button.grid(row=0,column=1,padx=(6,0))
         self.export_bar = ctk.CTkFrame(self.result_bar,fg_color='transparent')
         self.export_bar.grid(row=0,column=1,sticky='e')
-        self.report_buttons = []
-        for column,kind in enumerate(('PDF','XLSX')):
-            button = app.button(self.export_bar,f'{kind}…',lambda k=kind:self.export_report(k),width=65,height=30)
-            button.grid(row=0,column=column,padx=3)
-            self.report_buttons.append(button)
-        self.export_button = app.button(self.export_bar,'Eksport DXF…',self.export_dxf,width=105,height=30)
-        self.export_button.grid(row=0,column=2,padx=3)
+        self.export_menu=ActionMenu(self.export_bar,'Eksportuj',width=115,height=30,fg_color=AUX,text_color=TEXT)
+        self.export_menu.grid(row=0,column=0,padx=3)
+        self.export_menu.set_actions((('Raport PDF…',lambda:self.export_report('PDF')),
+            ('Raport XLSX…',lambda:self.export_report('XLSX')),('DXF 2D i 3D…',self.export_dxf)))
         self.summary = app.label(self.workspace,'Wybierz oś i modele, następnie sprawdź dane.',
-                                 wraplength=720,justify='left',anchor='w')
+                                 wraplength=720,justify='left',anchor='w',height=20)
         self.summary.grid(row=2,column=0,sticky='ew',padx=10,pady=(0,2))
-        self.totals = ctk.CTkFrame(self.workspace,fg_color='transparent')
+        self.totals = VolumeCards(self.workspace,app,background=AUX)
         self.totals.grid(row=1,column=0,sticky='ew',padx=8,pady=0)
-        self.total_font = ctk.CTkFont(size=12,weight='bold')
-        self.total_values = []
-        self.total_groups = []
-        for i,title in enumerate(('Wykop [m³]','Nasyp [m³]','Bilans: nasyp − wykop [m³]')):
-            self.totals.grid_columnconfigure(i,weight=1,uniform='totals')
-            card = ctk.CTkFrame(self.totals,fg_color='transparent')
-            card.grid(row=0,column=i,sticky='nsew',padx=3)
-            app.label(card,title,font=ctk.CTkFont(size=11)).pack(side='left',padx=(3,5))
-            value = app.label(card,'—',font=self.total_font)
-            value.pack(side='left',padx=(0,6))
-            self.total_values.append(value)
-            self.total_groups.append(card)
+        self.total_values = self.totals.values
+        self.total_groups = self.totals.cards
         self.tabs = ResultTabs(self.workspace,self.view_actions,fg_color=PANEL,text_color=TEXT,
             selected_color=('#BDE6DF','#006B63'),aux=AUX)
         self.tabs.selector.grid(row=0,column=0)
-        self.tabs.grid(row=3,column=0,sticky='nsew',padx=6,pady=(0,6))
+        self.tabs.grid(row=3,column=0,sticky='nsew',padx=PANEL_INSET,pady=(0,PANEL_INSET))
         table_tab,plot_tab,diagnostic_tab = [self.tabs.add(n) for n in ('Tabela','Przekrój','Diagnostyka')]
         self.tree = self.make_tree(table_tab, [
             ('station','Kilometraż',110),('cut','Wykop [m²]',105),('fill','Nasyp [m²]',105),
@@ -185,10 +177,8 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         navigation.grid(row=0,column=0,sticky='w')
         self.previous = app.button(navigation,'‹',lambda:self.navigate(-1),width=30,height=30)
         self.previous.grid(row=0,column=0,padx=3)
-        self.station_choice = ttk.Combobox(navigation,width=18,state='disabled',style='Cross.TCombobox')
+        self.station_choice = StationPicker(navigation,self.select)
         self.station_choice.grid(row=0,column=1,padx=3,sticky='ew')
-        self.station_choice.bind('<<ComboboxSelected>>',lambda e:self.select(self.station_choice.current()))
-        FullTextHint(self.station_choice,lambda:'Wybierz przekrój: numer wiersza i kilometraż. '+self.station_choice.get())
         self.next = app.button(navigation,'›',lambda:self.navigate(1),width=30,height=30)
         self.next.grid(row=0,column=2,padx=3)
         self.section_meta = ctk.CTkFrame(self.navigation,fg_color='transparent')
@@ -205,8 +195,9 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         FullTextHint(self.section_status_label,lambda:self.full_section_status)
         self.legend_frame = ctk.CTkFrame(plot_view,fg_color='transparent')
         self.legend_frame.grid(row=3,column=0,sticky='ew',padx=4,pady=(2,0))
+        self.legend_font = ctk.CTkFont(size=11)
         self.legend_signature = None
-        self.scale_label = app.label(plot_view,'',font=ctk.CTkFont(size=11),wraplength=650)
+        self.scale_label = app.label(plot_view,'',font=ctk.CTkFont(size=11),wraplength=650,height=18)
         self.scale_label.grid(row=4,column=0,pady=(0,2),sticky='ew')
         self.canvas.mpl_connect('draw_event',self.update_scale)
         self.workspace.bind('<Configure>',self.resize_summary)
@@ -223,7 +214,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def make_tree(self,parent,columns,row=0):
         parent.grid_columnconfigure(0,weight=1)
         parent.grid_rowconfigure(row,weight=1)
-        frame = ctk.CTkFrame(parent,fg_color=PANEL)
+        frame = ctk.CTkFrame(parent,fg_color=PANEL,corner_radius=0)
         frame.grid(row=row,column=0,sticky='nsew')
         frame.grid_columnconfigure(0,weight=1)
         frame.grid_rowconfigure(0,weight=1)
@@ -241,9 +232,14 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def toggle_form(self):
         self.form_visible = not self.form_visible
-        if self.form_visible: self.form.grid(row=1,column=0,sticky='nsew',padx=(0,10))
-        else: self.form.grid_forget()
-        self.toggle_button.configure(text='Ukryj dane' if self.form_visible else 'Pokaż dane')
+        if self.form_visible:
+            self.data_reopen.grid_forget()
+            self.data_panel.grid(row=1,column=0,sticky='nsew',padx=(0,PANEL_GAP))
+            self.after_idle(self.toggle_button.focus_set)
+        else:
+            self.data_panel.grid_forget()
+            self.data_reopen.grid(row=1,column=0,sticky='nw',padx=(0,4))
+            self.after_idle(self.data_reopen.focus_set)
 
     def resize_summary(self,event):
         # CTkFrame.bind routes Configure through its internal canvas, so the
@@ -255,23 +251,16 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.section_status_label.configure(wraplength=max(120,(width-30)//2 if width<620 else (width-250)//2))
         self.section_areas_label.configure(wraplength=max(180,(width-30)//2 if width<620 else (width-250)//2))
         scale = self.workspace._get_widget_scaling()
-        self.station_choice.configure(font=('Segoe UI',-max(1,round(13*scale))))
         actions_width = (self.view_actions.winfo_reqwidth()+self.export_bar.winfo_reqwidth())/scale+12
-        totals_width = sum(group.winfo_reqwidth() for group in self.total_groups)/scale+20
-        key = width<actions_width,width<totals_width,width<620
+        key = width<actions_width,width<620
         if getattr(self,'layout_key',None) != key:
             self.layout_key = key
-            for i in range(3):self.totals.grid_columnconfigure(i,weight=0 if key[1] and i==2 else 1,uniform='')
             self.export_bar.grid_forget()
             self.export_bar.grid(row=1 if key[0] else 0,column=0 if key[0] else 1,
                 columnspan=2 if key[0] else 1,sticky='e',pady=(2,0) if key[0] else 0)
-            for i,group in enumerate(self.total_groups):
-                group.grid_forget()
-                group.grid(row=1 if key[1] and i==2 else 0,column=0 if key[1] and i==2 else i,
-                    columnspan=3 if key[1] and i==2 else 1,sticky='w',padx=2)
             self.section_meta.grid_forget()
-            self.section_meta.grid(row=1 if key[2] else 0,column=0 if key[2] else 1,
-                columnspan=2 if key[2] else 1,sticky='ew',padx=3)
+            self.section_meta.grid(row=1 if key[1] else 0,column=0 if key[1] else 1,
+                columnspan=2 if key[1] else 1,sticky='ew',padx=3)
         self.layout_legend(width)
 
     def invalidate(self):
@@ -296,8 +285,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
             tree.delete(*tree.get_children())
         self.summary.configure(text='Brak aktualnych wyników. Sprawdź dane i wykonaj obliczenia.',text_color=TEXT)
         self.set_totals(None)
-        self.station_choice.configure(values=())
-        self.station_choice.set('Brak przekrojów')
+        self.station_choice.set_stations(())
         self.app.set_text(self.details,'Po zmianie pliku, powierzchni lub ustawień poprzednie wyniki są unieważniane.')
         self.redraw()
 
@@ -311,7 +299,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         self.paths[role] = None
         self.reading_role = role
         self.choices.pop(role,None)
-        self.labels[role].configure(text='Odczyt: '+Path(path).name)
+        self.set_source_status(role,'Odczyt pliku…',str(path))
         self.invalidate()
         def loaded(values):
             self.reading_role = None
@@ -331,9 +319,19 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def selected_source(self,role):
         return next(item for name,item in self.choices[role] if name == self.menus[role].get())
 
+    def set_source_status(self,role,text,description=None):
+        label = self.labels[role]
+        label.configure(text=text)
+        if text:
+            label.grid(**self.source_label_grid[role])
+        else:
+            label.grid_forget()
+        if description is not None:
+            self.source_descriptions[role] = description
+
     def source_selected(self,role):
         item = self.selected_source(role)
-        self.labels[role].configure(text=f'{Path(self.paths[role]).name}\n{item.name}')
+        self.set_source_status(role,'',f'{self.paths[role]}\n{item.name}')
         if role == 'axis':
             self.updating = True
             for key,value in [('start',item.station_start),('end',None if item.declared_length is None else item.station_start+item.declared_length)]:
@@ -454,7 +452,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def show_result(self):
         run = self.ui_state.run
-        self.station_choice.configure(values=[f'{i+1}. {format_chainage(s.station)}' for i,s in enumerate(run.sections)])
+        self.station_choice.set_stations(s.station for s in run.sections)
         for tree in (self.tree,self.warning_tree): tree.delete(*tree.get_children())
         for index,section in enumerate(run.sections):
             self.tree.insert('', 'end',iid=str(index),values=table_values(run,index))
@@ -559,7 +557,7 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         section = self.ui_state.section
         draw_section(self.axes,section,self.app.theme.get(),show_title=False)
         if section:
-            self.station_choice.current(self.ui_state.selected)
+            self.station_choice.select(self.ui_state.selected)
             self.full_section_status = section_status(section)
             self.section_status_label.configure(text=self.full_section_status.split(';')[0],
                 text_color=TEXT if section.status=='valid' else WARNING)
@@ -582,36 +580,43 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
 
     def layout_legend(self,width=None):
         width = width or max(200,int(self.workspace.winfo_width()/self.workspace._get_widget_scaling())-24)
-        width = max(160,int(width//40)*40)
+        width = max(160,int(width))
         items = legend_items(self.axes,complete=True,dark=self.app.theme.get())
-        signature = items,int(width//40),self.app.theme.get()
+        scale = self.workspace._get_widget_scaling()
+        cells=[]
+        x,row=0,0
+        for symbol,label,color in items:
+            short = label.replace('Pomiar — luka połączona','Luka pomiaru').replace(
+                'Odniesienie — luka połączona','Luka odniesienia').replace('Odniesienie — ekstrapolacja','Ekstrapolacja odniesienia')
+            required = (32 if label in ('Wykop','Nasyp') else 26)+6+self.legend_font.measure(short)
+            if x and x+required>width:row+=1;x=0
+            cells.append((row,symbol,label,short,color))
+            x+=required
+        signature = items,tuple(cell[0] for cell in cells),self.app.theme.get(),scale
         if signature != self.legend_signature:
             self.legend_signature = signature
             for child in self.legend_frame.winfo_children(): child.destroy()
             x,row = 0,0
             legend_row = ctk.CTkFrame(self.legend_frame,fg_color='transparent')
             legend_row.grid(row=0,column=0,sticky='w')
-            for symbol,label,color in items:
-                short = label.replace('Pomiar — luka połączona','Luka pomiaru').replace(
-                    'Odniesienie — luka połączona','Luka odniesienia').replace('Odniesienie — ekstrapolacja','Ekstrapolacja odniesienia')
-                required = 42+len(short)*7
-                if x and x+required>width:
-                    row+=1;x=0
+            for target_row,symbol,label,short,color in cells:
+                if target_row != row:
+                    row=target_row
                     legend_row = ctk.CTkFrame(self.legend_frame,fg_color='transparent')
                     legend_row.grid(row=row,column=0,sticky='w')
                 cell = ctk.CTkFrame(legend_row,fg_color='transparent')
                 cell.pack(side='left',padx=3)
                 if label in ('Wykop','Nasyp'):
                     bg = '#1B2732' if self.app.theme.get() else '#FFFFFF'
-                    swatch = tk.Canvas(cell,width=28,height=14,highlightthickness=0,background=bg)
-                    swatch.pack(side='left',padx=2)
-                    swatch.create_rectangle(1,1,27,13,outline=color)
+                    swatch = tk.Canvas(cell,width=round(28*scale),height=round(14*scale),highlightthickness=0,background=bg)
+                    swatch.pack(side='left',padx=round(2*scale))
+                    swatch.create_rectangle(scale,scale,27*scale,13*scale,outline=color)
                     for start in range(-10,30,6):
-                        swatch.create_line(start,13 if label=='Wykop' else 1,start+12,1 if label=='Wykop' else 13,fill=color)
+                        swatch.create_line(start*scale,(13 if label=='Wykop' else 1)*scale,
+                            (start+12)*scale,(1 if label=='Wykop' else 13)*scale,fill=color)
                 else:
                     ctk.CTkLabel(cell,text=symbol,text_color=color,width=26,height=20,font=ctk.CTkFont(size=12)).pack(side='left')
-                self.app.label(cell,short,font=ctk.CTkFont(size=11),height=20).pack(side='left')
-                x+=required
+                self.app.label(cell,short,font=self.legend_font,height=20).pack(side='left')
 
     def update_scale(self,event):
         text = scale_description(self.axes) if self.ui_state.section else 'Widok zgodnie ze wzrostem kilometrażu: lewa strona (−), oś (0), prawa strona (+).'
@@ -620,7 +625,8 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
     def set_totals(self,table):
         values = (table.total_cut_volume,table.total_fill_volume,table.balance) if table else (None,None,None)
         for i,(widget,value) in enumerate(zip(self.total_values,values)):
-            widget.configure(text=format_volume(value,signed=i==2))
+            widget.configure(text=format_volume(value,signed=i==2)+' m³')
+        self.totals.reflow()
 
     def apply_theme(self):
         dark = self.app.theme.get()
@@ -631,31 +637,39 @@ class CrossSectionPanel(ProjectPanelMixin,ctk.CTkFrame):
         style.configure('Cross.Treeview.Heading',background='#253541' if dark else '#E5ECEF',foreground=fg,font=('Segoe UI',10,'bold'))
         style.map('Cross.Treeview',background=[('selected',selected)],foreground=[('selected','#FFFFFF')])
         style.map('Cross.Treeview.Heading',background=[('active',selected)],foreground=[('active','#FFFFFF')])
-        style.configure('Cross.TCombobox',fieldbackground=bg,background=bg,foreground=fg,arrowcolor=fg)
-        style.map('Cross.TCombobox',fieldbackground=[('readonly',bg)],foreground=[('readonly',fg)])
+        self.station_choice.apply_theme()
         self.canvas.get_tk_widget().configure(highlightbackground=bg,highlightcolor=selected)
         self.redraw()
 
     def failed(self,error):
         if self.reading_role:
-            self.labels[self.reading_role].configure(text='Nie wczytano pliku — wybierz ponownie.')
+            self.set_source_status(self.reading_role,'Nie wczytano pliku — wybierz ponownie.')
             self.reading_role = None
-        self.summary.configure(text='Nie można wykonać operacji: '+user_message(error),text_color=WARNING)
+        # A long path/exception must not consume the unscrollable plot viewport.
+        # The complete error stays in the existing scrollable diagnostics view.
+        self.summary.configure(text='Nie można wykonać operacji. Szczegóły błędu: Diagnostyka.',text_color=WARNING)
         self.app.set_text(self.details,user_message(error))
         self.app.status.configure(text='Błąd danych lub obliczeń — zobacz komunikat')
 
     def refresh(self,busy):
         run = self.ui_state.run
-        for button in self.report_buttons:
-            button.configure(state='normal' if not busy and run is not None and run.sections else 'disabled')
-        self.export_button.configure(state='normal' if not busy and run is not None and run.complete and not isinstance(run,EarthworksSnapshot) else 'disabled')
+        self.export_menu.configure(state='normal')
+        reports=not busy and run is not None and bool(run.sections)
+        dxf=not busy and run is not None and run.complete and not isinstance(run,EarthworksSnapshot)
+        for i,label in enumerate(('Raport PDF…','Raport XLSX…','DXF 2D i 3D…')):
+            enabled=reports if i<2 else dxf
+            reason=('trwa operacja' if busy else 'brak aktualnych wyników' if run is None or not run.sections else
+                'wymaga obliczenia z XML' if isinstance(run,EarthworksSnapshot) else 'wymaga kompletnej tabeli')
+            self.export_menu.menu.entryconfigure(i,state='normal' if enabled else 'disabled',
+                label=label if enabled else label+' — '+reason)
         self.project_actions.configure(state='normal' if not busy and self.app.active_module=='Przekroje poprzeczne' else 'disabled')
         for i in range(4):
             self.project_actions.menu.entryconfigure(i,state='normal' if not busy and (i<2 or self.project.can_save) else 'disabled')
         for widget in self.controls: widget.configure(state='disabled' if busy else 'normal')
         for role,menu in self.menus.items(): menu.configure(state='normal' if not busy and role in self.choices and self.paths[role] else 'disabled')
         self.check_button.configure(state='normal' if not busy and all(self.paths.values()) else 'disabled')
-        self.calculate_button.configure(state='normal' if not busy and self.ui_state.prepared else 'disabled')
+        can_calculate=not busy and self.ui_state.prepared
+        self.calculate_button.configure(state='normal' if can_calculate else 'disabled',fg_color=ACCENT if can_calculate else AUX)
         index = self.ui_state.selected
         self.station_choice.configure(state='readonly' if not busy and run is not None and run.sections else 'disabled')
         self.previous.configure(state='normal' if not busy and index is not None and index > 0 else 'disabled')

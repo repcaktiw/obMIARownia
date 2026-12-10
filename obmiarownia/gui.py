@@ -18,7 +18,8 @@ from .view import render
 from .workflow import Workflow
 from .crs import SUPPORTED, with_interpretation
 from .branding import APP_NAME,asset_path,prepare_windows_identity,set_window_icon
-from .gui_components import ActionMenu, ProjectCaption, keyboard_button, keyboard_tabs
+from .gui_components import ActionMenu, ProjectCaption, WrappedLabel, keyboard_button, keyboard_tabs, DataPanel, source_header, FullTextHint, ResultTabs
+from .gui_style import OUTER_MARGIN, PANEL_GAP, PANEL_INSET, PANEL_RADIUS, CARD_RADIUS, BUTTON_RADIUS
 
 BG = ('#F2F5F7', '#111820')
 PANEL = ('#FFFFFF', '#1B2732')
@@ -55,6 +56,7 @@ class App(ctk.CTk):
         self.mesh_cache = {}  # at most two currently selected source meshes
         self.preview_mesh = None
         self.preview_data = None
+        self.preview_theme = None
         self.angle = 45
         self.narrow = None
         self.input_controls = []
@@ -80,10 +82,15 @@ class App(ctk.CTk):
     def label(self, parent, text, **kwargs):
         return ctk.CTkLabel(parent, text=text, text_color=TEXT, **kwargs)
 
+    def wrapped_label(self, parent, text, **kwargs):
+        return WrappedLabel(parent, text=text, text_color=TEXT, **kwargs)
+
     def button(self, parent, text, command, primary=False, **kwargs):
         b = ctk.CTkButton(parent, text=text, command=command, height=kwargs.pop('height',36),
+                          corner_radius=kwargs.pop('corner_radius',BUTTON_RADIUS),
                           fg_color=ACCENT if primary else AUX,
                           text_color=('#FFFFFF', '#111820') if primary else TEXT,
+                          text_color_disabled=('#526A76','#AABCC5'),
                           hover_color=('#00665E', '#28A99B') if primary else ('#D6E1E6', '#344B5C'), **kwargs)
         keyboard_button(b,command)
         return b
@@ -111,13 +118,13 @@ class App(ctk.CTk):
         self.help_button.grid(row=0, column=5, padx=(0,10))
         self.module_menu = ctk.CTkSegmentedButton(header,values=['Różnica modeli','Przekroje poprzeczne'],
             command=self.switch_module,selected_color=('#BDE6DF','#006B63'),
-            selected_hover_color=('#AED9D1','#007F75'),unselected_color=AUX,text_color=TEXT)
+            selected_hover_color=('#AED9D1','#007F75'),unselected_color=AUX,text_color=TEXT,corner_radius=BUTTON_RADIUS)
         self.module_menu.set(self.active_module)
         keyboard_tabs(self.module_menu,lambda:['Różnica modeli','Przekroje poprzeczne'],self.switch_module)
-        self.module_menu.grid(row=0,column=1,padx=5,pady=5)
+        self.module_menu.grid(row=0,column=2,padx=5,pady=5)
         self.input_controls.append(self.module_menu)
         self.project_menu = ActionMenu(header,'Projekt',width=90,height=30,fg_color=AUX,text_color=TEXT)
-        self.project_menu.grid(row=0,column=2,padx=5,pady=5)
+        self.project_menu.grid(row=0,column=1,padx=5,pady=5)
         self.project_label = ProjectCaption(header,text_color=TEXT,font=ctk.CTkFont(size=12))
         self.header_compact = None
         self.bind('<F1>',lambda e:self.help())
@@ -126,11 +133,15 @@ class App(ctk.CTk):
         self.bind('<Control-s>',lambda e:self.project_shortcut('save_project'))
         self.bind('<Control-Shift-S>',lambda e:self.project_shortcut('save_project',as_new=True))
         self.body = ctk.CTkFrame(self, fg_color='transparent')
-        self.body.grid(row=2, column=0, sticky='nsew', padx=14)
+        self.body.grid(row=2, column=0, sticky='nsew', padx=OUTER_MARGIN,pady=OUTER_MARGIN)
         self.body.grid_rowconfigure(0, weight=1)
         self.body.grid_columnconfigure(1, weight=1)
-        self.left = ctk.CTkScrollableFrame(self.body, width=260, fg_color=PANEL, label_text='DANE WEJŚCIOWE', label_text_color=TEXT, label_fg_color=PANEL)
-        self.left.grid(row=0, column=0, sticky='nsew', padx=(0,10))
+        self.left_visible=True
+        self.left_panel=DataPanel(self.body,self,'DANE WEJŚCIOWE',self.toggle_left_panel,width=260)
+        self.left_panel.grid(row=0,column=0,sticky='nsew',padx=(0,PANEL_GAP))
+        self.left=self.left_panel.content
+        self.left_reopen=self.button(self.body,'▶\nPokaż\ndane',self.toggle_left_panel,width=46,height=68)
+        FullTextHint(self.left_reopen,lambda:'Pokaż dane wejściowe')
         self.left.grid_columnconfigure(0, weight=1)
         self.label(self.left, 'Tryb obliczeń', anchor='w').grid(row=0,column=0,sticky='ew',padx=8,pady=(8,4))
         mode_menu = ctk.CTkOptionMenu(self.left, variable=self.mode, values=list(MODES.values()), command=lambda _: self.mode_changed(),
@@ -139,9 +150,8 @@ class App(ctk.CTk):
         self.input_controls.append(mode_menu)
         row = 2
         for key, title in [('top','Model góry'), ('bottom','Model dołu')]:
-            self.label(self.left, title, font=ctk.CTkFont(weight='bold'), anchor='w').grid(row=row,column=0,sticky='ew',padx=8,pady=(8,4))
-            b = self.button(self.left, 'Otwórz LandXML…', lambda k=key: self.choose_file(k))
-            b.grid(row=row+1,column=0,sticky='ew',padx=8)
+            section,b=source_header(self.left,self,title,lambda k=key:self.choose_file(k))
+            section.grid(row=row,column=0,sticky='ew',padx=8,pady=(6,2))
             self.input_controls.append(b)
             lbl = self.label(self.left, 'Nie wybrano pliku', wraplength=230, anchor='w', justify='left', font=ctk.CTkFont(size=11))
             lbl.grid(row=row+2,column=0,sticky='ew',padx=8,pady=4)
@@ -150,6 +160,8 @@ class App(ctk.CTk):
             menu.grid(row=row+3,column=0,sticky='ew',padx=8,pady=(0,12))
             self.input_controls.append(menu)
             self.surface_menus[key], self.file_labels[key] = menu, lbl
+            FullTextHint(lbl,lambda w=lbl:w.cget('text'))
+            FullTextHint(menu,lambda w=menu:w.get())
             row += 4
         self.level_label = self.label(self.left, 'Rzędna odniesienia [m] (tryb B)', anchor='w')
         self.level_label.grid(row=10,column=0,sticky='ew',padx=8,pady=(8,4))
@@ -169,51 +181,66 @@ class App(ctk.CTk):
         self.report_location.grid(row=17,column=0,sticky='ew',padx=8,pady=4)
         self.report_contractor = ctk.CTkEntry(self.left,placeholder_text='Wykonawca (opcjonalnie)',fg_color=AUX,text_color=TEXT)
         self.report_contractor.grid(row=18,column=0,sticky='ew',padx=8,pady=4)
-        self.center = ctk.CTkFrame(self.body,fg_color=PANEL)
-        self.center.grid(row=0,column=1,sticky='nsew',padx=(0,10))
+        self.center = ctk.CTkFrame(self.body,fg_color=PANEL,corner_radius=PANEL_RADIUS)
+        self.center.grid(row=0,column=1,sticky='nsew')
         self.center.grid_columnconfigure(0,weight=1)
         self.center.grid_rowconfigure(1,weight=1)
         self.preview_title = self.label(self.center,'RZUT IZOMETRYCZNY | model góry',font=ctk.CTkFont(size=15,weight='bold'))
-        self.preview_title.grid(row=0,column=0,padx=12,pady=14)
-        self.preview = self.label(self.center,'Wczytaj model i wykonaj analizę.\n\nObliczenia korzystają z pełnej siatki TIN.',font=ctk.CTkFont(size=14))
-        self.preview.grid(row=1,column=0,sticky='nsew',padx=6)
+        self.preview_title.grid(row=0,column=0,padx=12,pady=6)
+        self.preview = self.label(self.center,'Wczytaj model i wykonaj analizę.\nObliczenia korzystają z pełnej siatki TIN.',font=ctk.CTkFont(size=13))
+        self.preview.grid(row=1,column=0,sticky='nsew',padx=PANEL_INSET)
+        self.preview.bind('<Configure>',self.schedule_preview_fit)
         rot = ctk.CTkFrame(self.center,fg_color='transparent')
-        rot.grid(row=2,column=0,pady=12)
+        rot.grid(row=2,column=0,pady=5)
         self.rot_left = self.button(rot,'↶  −30°',lambda: self.rotate(-30),width=110)
         self.rot_left.grid(row=0,column=0,padx=7)
         self.rot_right = self.button(rot,'↷  +30°',lambda: self.rotate(30),width=110)
         self.rot_right.grid(row=0,column=1,padx=7)
         self.angle_label = self.label(self.center,'Azymut 45° • bez przewyższenia',font=ctk.CTkFont(size=11))
-        self.angle_label.grid(row=3,column=0,pady=(0,10))
-        self.right = ctk.CTkTabview(self.body,width=350,fg_color=PANEL,segmented_button_fg_color=AUX,
-                                    segmented_button_selected_color=ACCENT, text_color=TEXT)
-        self.right.grid(row=0,column=2,sticky='nsew')
-        analysis_tab = self.right.add('Analiza')
+        self.angle_label.grid(row=3,column=0,pady=(0,PANEL_INSET))
+        self.analysis_panel=ctk.CTkFrame(self.body,width=350,height=160,fg_color=PANEL,corner_radius=PANEL_RADIUS)
+        self.analysis_panel.grid(row=0,column=2,sticky='nsew',padx=(PANEL_GAP,0))
+        self.analysis_panel.grid_columnconfigure(0,weight=1)
+        self.analysis_panel.grid_rowconfigure(1,weight=1)
+        self.analysis_toolbar=ctk.CTkFrame(self.analysis_panel,fg_color='transparent',corner_radius=0)
+        self.analysis_toolbar.grid(row=0,column=0,sticky='ew',padx=PANEL_INSET,pady=(PANEL_INSET,2))
+        self.right = ResultTabs(self.analysis_panel,self.analysis_toolbar,fg_color=PANEL,
+            text_color=TEXT,selected_color=ACCENT,aux=AUX)
+        self.right.selector.grid(row=0,column=0)
+        self.right.grid(row=1,column=0,sticky='nsew',padx=PANEL_INSET,pady=(0,PANEL_INSET))
+        # Scrollbars request 200 px by default. Keep the requested panel height
+        # compact; grid still expands it, and each tab scrolls within its space.
+        self.analysis_panel.grid_propagate(False)
+        analysis_page = self.right.add('Analiza')
+        analysis_page.grid_columnconfigure(0,weight=1)
+        analysis_page.grid_rowconfigure(0,weight=1)
+        analysis_tab = self.analysis_controls = ctk.CTkScrollableFrame(analysis_page,height=120,fg_color=PANEL,corner_radius=0)
+        analysis_tab.grid(row=0,column=0,sticky='nsew')
         result_tab = self.right.add('Wyniki')
         spatial_tab = self.right.add('Układy i osie')
         spatial_tab.grid_columnconfigure(0,weight=1)
         spatial_tab.grid_rowconfigure(0,weight=1)
-        spatial_controls=ctk.CTkScrollableFrame(spatial_tab,fg_color=PANEL)
+        spatial_controls=self.spatial_controls=ctk.CTkScrollableFrame(spatial_tab,height=120,fg_color=PANEL,corner_radius=0)
         spatial_controls.grid(row=0,column=0,sticky='nsew')
         spatial_controls.grid_columnconfigure(0,weight=1)
         for i,(key,title) in enumerate([('top','Góra'),('bottom','Dół')]):
             row=i*5
-            self.label(spatial_controls,title+' — deklaracja użytkownika',anchor='w').grid(row=row,column=0,sticky='ew',pady=(10,4))
+            self.wrapped_label(spatial_controls,title+' — deklaracja użytkownika',anchor='w').grid(row=row,column=0,sticky='ew',pady=(10,4))
             menu=ctk.CTkOptionMenu(spatial_controls,variable=self.user_crs[key],values=['Nie wskazano',*SUPPORTED],
                                   command=lambda _,k=key:self.spatial_changed(k),fg_color=AUX,button_color=ACCENT,text_color=TEXT)
             menu.grid(row=row+1,column=0,sticky='ew',pady=4)
             self.input_controls.append(menu)
-            self.label(spatial_controls,'Kolejność zapisu punktów wejściowych',anchor='w').grid(row=row+2,column=0,sticky='ew',pady=4)
+            self.wrapped_label(spatial_controls,'Kolejność zapisu punktów wejściowych',anchor='w').grid(row=row+2,column=0,sticky='ew',pady=4)
             menu=ctk.CTkOptionMenu(spatial_controls,variable=self.axis_choice[key],
                                   values=['Z pliku / standard LandXML','N E H','E N H'],
                                   command=lambda _,k=key:self.spatial_changed(k,axes=True),fg_color=AUX,button_color=ACCENT,text_color=TEXT)
             menu.grid(row=row+3,column=0,sticky='ew',pady=4)
             self.input_controls.append(menu)
-            self.label(spatial_controls,'\n'.join(SUPPORTED.values()),wraplength=300,justify='left',anchor='w',font=ctk.CTkFont(size=11)).grid(row=row+4,column=0,sticky='ew',pady=4)
-        self.label(spatial_controls,'Ręczne wskazanie CRS jest deklaracją, nie potwierdzeniem. Nie transformuje XY ani wysokości.\n\nZmiana osi przestawia E/N w modelu. Każda zmiana wyboru wymaga ponownej analizy geometrii i pokrycia. Wyniki diagnostyki obu modeli są w zakładce Analiza.',wraplength=300,justify='left',anchor='w').grid(row=10,column=0,sticky='ew',pady=12)
+            self.wrapped_label(spatial_controls,'\n'.join(SUPPORTED.values()),anchor='w',font=ctk.CTkFont(size=11)).grid(row=row+4,column=0,sticky='ew',pady=4)
+        self.wrapped_label(spatial_controls,'Ręczne wskazanie CRS jest deklaracją, nie potwierdzeniem. Nie transformuje XY ani wysokości.\n\nZmiana osi przestawia E/N w modelu. Każda zmiana wyboru wymaga ponownej analizy geometrii i pokrycia. Wyniki diagnostyki obu modeli są w zakładce Analiza.',anchor='w').grid(row=10,column=0,sticky='ew',pady=12)
         analysis_tab.grid_columnconfigure(0,weight=1)
         analysis_tab.grid_rowconfigure(0,weight=1)
-        self.analysis_text = ctk.CTkTextbox(analysis_tab,wrap='word',fg_color=PANEL,text_color=TEXT,font=ctk.CTkFont(size=13))
+        self.analysis_text = ctk.CTkTextbox(analysis_tab,height=160,wrap='word',fg_color=PANEL,text_color=TEXT,font=ctk.CTkFont(size=13),corner_radius=0)
         self.analysis_text.grid(row=0,column=0,sticky='nsew')
         self.set_text(self.analysis_text,'Wybierz tryb, wczytaj dane i naciśnij „Analiza”.\n\nWypełnienie dziur jest dobrowolne. Zmiana checkboxa wymaga ponownej analizy.')
         self.fill_top_cb = ctk.CTkCheckBox(analysis_tab,text='Wypełnij dziury góry',variable=self.fill_top,command=self.invalidate,text_color=TEXT,fg_color=ACCENT)
@@ -227,14 +254,14 @@ class App(ctk.CTk):
         self.input_controls += [self.fill_top_cb,self.fill_bottom_cb]
         result_tab.grid_columnconfigure(0,weight=1)
         result_tab.grid_rowconfigure(0,weight=1)
-        self.results = ctk.CTkScrollableFrame(result_tab,fg_color=PANEL)
+        self.results = ctk.CTkScrollableFrame(result_tab,height=120,fg_color=PANEL,corner_radius=0)
         self.results.grid(row=0,column=0,sticky='nsew')
         self.results.grid_columnconfigure(0,weight=1)
         self.result_placeholder = self.label(self.results,'Brak aktualnych wyników.\nWykonaj analizę i obliczenia.',wraplength=300)
         self.result_placeholder.grid(row=0,column=0,pady=30)
         bottom = ctk.CTkFrame(self,fg_color=PANEL,corner_radius=0)
         self.footer = bottom
-        bottom.grid(row=3,column=0,sticky='ew',pady=(4,0))
+        bottom.grid(row=3,column=0,sticky='ew')
         bottom.grid_columnconfigure(0,weight=1)
         self.status = self.label(bottom,'Gotowy',anchor='w',font=ctk.CTkFont(size=12))
         self.status.grid(row=0,column=0,padx=12,pady=5,sticky='ew')
@@ -255,6 +282,17 @@ class App(ctk.CTk):
 
     def mode_key(self):
         return next(key for key,value in MODES.items() if value == self.mode.get())
+
+    def toggle_left_panel(self):
+        self.left_visible=not self.left_visible
+        if self.left_visible:
+            self.left_reopen.grid_forget()
+            self.left_panel.grid(row=0,column=0,sticky='nsew',padx=(0,PANEL_GAP))
+            self.after_idle(self.left_panel.toggle.focus_set)
+        else:
+            self.left_panel.grid_forget()
+            self.left_reopen.grid(row=0,column=0,sticky='nw',padx=(0,4))
+            self.after_idle(self.left_reopen.focus_set)
 
     def invalidate(self):
         self.workflow.invalidate()
@@ -301,10 +339,11 @@ class App(ctk.CTk):
             menu.configure(state='normal' if available and key in self.catalogs else 'disabled')
         a = self.workflow.analysis
         ready = self.workflow.ready and available
-        self.analyze_button.configure(state='normal' if available and self.paths['top'] and (self.mode_key() != 'A' or self.paths['bottom']) else 'disabled')
+        can_analyze=available and self.paths['top'] and (self.mode_key() != 'A' or self.paths['bottom'])
+        self.analyze_button.configure(state='normal' if can_analyze else 'disabled',fg_color=ACCENT if can_analyze else AUX)
         self.accept_cb.configure(state='normal' if ready and a.extrapolation_area else 'disabled')
         can_calc = ready and (not a.extrapolation_area or self.accept.get())
-        self.calc_button.configure(state='normal' if can_calc else 'disabled')
+        self.calc_button.configure(state='normal' if can_calc else 'disabled',fg_color=ACCENT if can_calc else AUX)
         self.pdf_button.configure(state='normal' if available and self.workflow.result else 'disabled')
         self.xml_button.configure(state='normal' if available and a and a.exports else 'disabled')
         self.switch_c.configure(state='normal' if available and self.mode_key() == 'A' and a and (not a.can_calculate or a.extrapolation_area) else 'disabled')
@@ -383,7 +422,7 @@ class App(ctk.CTk):
             if key == 'top':
                 self.clear_preview()
             self.invalidate()
-        self.start_job('Odczyt listy powierzchni…',lambda: landxml.metadata(path),done)
+        self.start_job('Odczyt listy powierzchni…',lambda:landxml.metadata(path),done)
 
     def selected_index(self, key):
         return int(self.surface_menus[key].get().split('.',1)[0]) - 1
@@ -449,7 +488,7 @@ class App(ctk.CTk):
             self.workflow.result = result
             self.show_results(result)
             self.right.set('Wyniki')
-            self.status.configure(text='Obliczenia zakończone. Dostępny eksport raportu i utworzonych powierzchni.')
+            self.status.configure(text='Obliczenia zakończone. Wyniki gotowe.')
         self.start_job('Obliczanie objętości…',lambda: calculate(a,accepted,self.progress_callback),done)
 
     def show_results(self, result):
@@ -457,17 +496,17 @@ class App(ctk.CTk):
             widget.destroy()
         row = 0
         for label,value,unit in result.rows():
-            frame = ctk.CTkFrame(self.results,fg_color=AUX if row < 3 else 'transparent')
+            frame = ctk.CTkFrame(self.results,fg_color=AUX if row < 3 else 'transparent',corner_radius=CARD_RADIUS)
             frame.grid(row=row,column=0,sticky='ew',pady=3,padx=2)
-            self.label(frame,label,anchor='w',font=ctk.CTkFont(size=12)).pack(anchor='w',padx=10,pady=(7,0))
-            self.label(frame,f'{value:,.2f}'.replace(',',' ').replace('.',',')+f' {unit}',
-                       font=ctk.CTkFont(size=23 if row < 3 else 16,weight='bold')).pack(anchor='e',padx=10,pady=(0,7))
+            self.wrapped_label(frame,label,anchor='w',font=ctk.CTkFont(size=12)).pack(fill='x',padx=10,pady=(7,0))
+            self.wrapped_label(frame,f'{value:,.2f}'.replace(',',' ').replace('.',',')+f' {unit}',
+                       anchor='e',justify='right',font=ctk.CTkFont(size=23 if row < 3 else 16,weight='bold')).pack(fill='x',padx=10,pady=(0,7))
             row += 1
         if result.modified_top:
-            self.label(self.results,'⚠ Pola i rzędne góry po wypełnieniu dziur.',wraplength=300,justify='left').grid(row=row,column=0,pady=10,sticky='w')
+            self.wrapped_label(self.results,'⚠ Pola i rzędne góry po wypełnieniu dziur.').grid(row=row,column=0,pady=10,sticky='ew')
             row += 1
         for msg in result.messages:
-            self.label(self.results,msg,wraplength=300,justify='left',anchor='w').grid(row=row,column=0,padx=8,pady=7,sticky='ew')
+            self.wrapped_label(self.results,msg,anchor='w').grid(row=row,column=0,padx=8,pady=7,sticky='ew')
             row += 1
 
     def clear_preview(self):
@@ -480,6 +519,8 @@ class App(ctk.CTk):
 
     def set_preview(self, data):
         self.preview_data = data
+        self.preview_theme = self.theme.get()
+        self.preview_fit_size = None
         self.fit_preview()
         self.angle_label.configure(text=f'Azymut {self.angle % 360}° • bez przewyższenia')
         self.status.configure(text='Widok gotowy. Obliczenia korzystają z pełnej siatki TIN.')
@@ -487,10 +528,14 @@ class App(ctk.CTk):
     def fit_preview(self):
         if self.preview_data:
             img = Image.open(BytesIO(self.preview_data))
-            width = max(120,self.center.winfo_width()-20)
-            height = max(100,self.center.winfo_height()-140)
+            # CTkImage sizes are logical, while winfo dimensions are physical.
+            scale = self.preview._get_widget_scaling()
+            width = max(1,int(self.preview.winfo_width()/scale)-2*PANEL_INSET)
+            height = max(1,int(self.preview.winfo_height()/scale)-2*PANEL_INSET)
             scale = min(width/img.width,height/img.height)
             size = (max(1,int(img.width*scale)),max(1,int(img.height*scale)))
+            if getattr(self,'preview_fit_size',None) == size:return
+            self.preview_fit_size = size
             self.ctk_image = ctk.CTkImage(light_image=img,dark_image=img,size=size)
             self.preview.configure(image=self.ctk_image,text='')
 
@@ -524,18 +569,20 @@ class App(ctk.CTk):
             # for automatic remapping on a later DPI/scaling notification.
             widget.grid_forget()
         if name == 'Różnica modeli':
-            self.body.grid(row=2,column=0,sticky='nsew',padx=14)
+            self.body.grid(row=2,column=0,sticky='nsew',padx=OUTER_MARGIN,pady=OUTER_MARGIN)
             self.calc_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
             self.pdf_button.grid(row=0,column=2,rowspan=2,padx=6)
             self.xml_button.grid(row=0,column=3,rowspan=2,padx=(6,16))
         else:
-            self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=14)
+            self.cross_panel.grid(row=2,column=0,sticky='nsew',padx=OUTER_MARGIN,pady=OUTER_MARGIN)
             self.cross_panel.apply_theme()
             self.cross_panel.check_button.grid(row=0,column=1,rowspan=2,padx=6,pady=6)
             self.cross_panel.calculate_button.grid(row=0,column=2,rowspan=2,padx=(6,12),pady=6)
         self.status.configure(text=self.module_status.get(name,'Gotowy — wybierz dane modułu'))
         self.layout_header()
         self.refresh()
+        if name == 'Różnica modeli' and self.preview_mesh and self.preview_theme != self.theme.get():
+            self.rotate(0)
 
     def project_shortcut(self, action, **kwargs):
         if self.active_module == 'Przekroje poprzeczne' and not self.busy:
@@ -558,23 +605,28 @@ class App(ctk.CTk):
         if event.widget != self:
             return
         self.layout_header()
-        narrow = self.winfo_width() < 1250
+        narrow = self.winfo_width()/self.body._get_widget_scaling() < 1250
         if self.narrow != narrow:
             self.narrow = narrow
-            self.right.grid_forget()
+            self.analysis_panel.grid_forget()
             if narrow:
-                self.right.grid(row=1,column=0,columnspan=2,sticky='nsew',pady=(8,0))
+                self.analysis_panel.grid(row=1,column=0,columnspan=2,sticky='nsew',pady=(PANEL_GAP,0))
                 self.body.grid_rowconfigure(1,weight=1,minsize=160)
                 self.body.grid_rowconfigure(0,weight=2,minsize=180)
                 self.body.grid_columnconfigure(2,weight=0,minsize=0)
             else:
-                self.right.grid(row=0,column=2,sticky='nsew')
+                self.analysis_panel.grid(row=0,column=2,sticky='nsew',padx=(PANEL_GAP,0))
                 self.body.grid_rowconfigure(1,weight=0,minsize=0)
                 self.body.grid_rowconfigure(0,weight=1,minsize=0)
                 self.body.grid_columnconfigure(2,weight=0,minsize=350)
-        if hasattr(self,'resize_after'):
-            self.after_cancel(self.resize_after)
-        self.resize_after = self.after(150,self.fit_preview)
+        self.schedule_preview_fit()
+
+    def schedule_preview_fit(self,event=None):
+        if getattr(self,'resize_after',None):self.after_cancel(self.resize_after)
+        def fit():
+            self.resize_after=None
+            self.fit_preview()
+        self.resize_after=self.after(150,fit)
 
     def switch_to_c(self):
         self.mode.set(MODES['C'])

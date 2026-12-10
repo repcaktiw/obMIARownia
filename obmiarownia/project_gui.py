@@ -55,7 +55,7 @@ class ProjectPanelMixin:
         self.updating = True
         self.paths = dict(axis=None,measurement=None,reference=None);self.choices = {}
         for role in self.paths:
-            self.labels[role].configure(text='Nie wybrano pliku')
+            self.set_source_status(role,'Nie wybrano pliku','Nie wybrano pliku')
             self.menus[role].configure(values=['Brak danych']);self.menus[role].set('Brak danych')
         self.boundaries = {key:BoundaryInput() for key in ('start','end')}
         for key,value in [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('t_min',''),('t_max','')]:
@@ -89,6 +89,7 @@ class ProjectPanelMixin:
             paths=dict(self.paths),choices=dict(self.choices),boundaries={k:copy(v) for k,v in self.boundaries.items()},
             variables={k:v.get() for k,v in self.variables.items()},vertices=self.vertices.get(),
             labels={k:v.cget('text') for k,v in self.labels.items()},menus={k:v.get() for k,v in self.menus.items()},
+            source_descriptions=dict(self.source_descriptions),
             boundary_labels={k:v.cget('text') for k,v in self.boundary_labels.items()},
             prepared_context=self.prepared_context,prepared_paths=self.prepared_paths,
             summary=self.summary.cget('text'),color=self.summary.cget('text_color'),
@@ -102,7 +103,7 @@ class ProjectPanelMixin:
         for key,value in old['variables'].items():self.variables[key].set(value)
         self.vertices.set(old['vertices'])
         for role in self.paths:
-            self.labels[role].configure(text=old['labels'][role])
+            self.set_source_status(role,old['labels'][role],old['source_descriptions'].get(role,''))
             self.menus[role].configure(values=[n for n,_ in self.choices.get(role,())] or ['Brak danych'])
             self.menus[role].set(old['menus'][role])
         for key,label in old['boundary_labels'].items():self.boundary_labels[key].configure(text=label)
@@ -136,7 +137,8 @@ class ProjectPanelMixin:
             label = {'matching':'zgodne XML','changed':'ZMIENIONE XML — nie użyto do obliczeń',
                 'missing':'brak XML','unreadable':'XML niedostępne','unverified':'XML niesprawdzone',
                 'unrecorded':'brak zapisanego odwołania','not_checked':'XML niesprawdzone'}[state]
-            self.labels[role].configure(text=f'{f.original_name if f else "Źródło nieustalone"}\n{selection.element_name}\n{label}')
+            self.set_source_status(role,label,
+                f'{f.original_name if f else "Źródło nieustalone"}\n{selection.element_name}\n{label}')
         for key,boundary in [('start',snapshot.inputs.start),('end',snapshot.inputs.end)]:
             source = snapshot.axis.info.station_start if key == 'start' else snapshot.axis.station_end
             field = BoundaryInput(source,format_boundary(boundary.value),boundary.origin == 'axis',

@@ -97,9 +97,9 @@ def main():
             panel.variables[key].set(value)
         run = compute(app)
         assert abs(run.table.total_fill_volume-90000) < .01
-        assert panel.total_values[1].cget('text') == '90 000,000'
-        assert panel.total_values[2].cget('text') == '+90 000,000'
-        assert panel.export_button.cget('state') == 'normal'
+        assert panel.total_values[1].cget('text') == '90 000,000 m³'
+        assert panel.total_values[2].cget('text') == '+90 000,000 m³'
+        assert panel.export_menu.entry_state(2) == 'normal'
         panel.export_dxf(OUT/'synt1_export',overwrite=True);wait(app)
         import ezdxf
         assert ezdxf.readfile(OUT/'synt1_export_przekroje_2D.dxf').dxfversion=='AC1021'
@@ -132,7 +132,7 @@ def main():
         panel.variables['step'].set('-1')
         assert panel.ui_state.run is None and not panel.tree.get_children()
         assert panel.calculate_button.cget('state') == 'disabled'
-        assert panel.export_button.cget('state') == 'disabled'
+        assert panel.export_menu.entry_state(2) == 'disabled'
         panel.prepare(); wait(app)
         assert panel.ui_state.prepared is None and 'Krok' in panel.summary.cget('text')
         panel.variables['step'].set('250')
@@ -165,10 +165,12 @@ def main():
         for key,value in [('step','25'),('t_min',''),('t_max','')]: panel.variables[key].set(value)
         incomplete = compute(app)
         assert incomplete.axis.info.name == long_axis
-        assert long_axis in panel.labels['axis'].cget('text')
+        assert long_axis in panel.menus['axis'].get()
+        assert long_axis in panel.source_descriptions['axis']
+        assert all(not label.cget('text') and not label.winfo_ismapped() for label in panel.labels.values())
         assert incomplete.sections[0].comparison.fill_area == 100
         assert incomplete.table is None and incomplete.issues[0].station == 25
-        assert panel.export_button.cget('state') == 'disabled'
+        assert panel.export_menu.entry_state(2) == 'disabled'
         panel.export_dxf(OUT/'incomplete_export')
         assert not (OUT/'incomplete_export_przekroje_2D.dxf').exists()
         panel.select(1)
@@ -283,7 +285,7 @@ def main():
                 panel.select(4)
                 assert panel.ui_state.section.station==80
                 assert panel.tree.item('4','values')[1:3]==('0.218','10.369')
-                assert [v.cget('text') for v in panel.total_values]==['11,709','1 195,247','+1 183,538']
+                assert [v.cget('text') for v in panel.total_values]==['11,709 m³','1 195,247 m³','+1 183,538 m³']
                 app.geometry('1280x900');app.update()
                 form_canvas=panel.form._parent_canvas
                 form_canvas.yview_moveto(max(0,(panel.entries['start'].winfo_y()-20)/panel.form.winfo_reqheight()))

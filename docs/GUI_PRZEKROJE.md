@@ -1,5 +1,8 @@
 # GUI: Różnica modeli i Przekroje poprzeczne
 
+Aktualna obsługa wyszukiwania pikiety, zwijania danych i menu **Eksportuj**:
+[GUI_UKLAD03.md](GUI_UKLAD03.md). Dokument układu 02 opisuje wcześniejszy etap.
+
 Aktualny zwarty układ i pomiary powierzchni wykresu:
 [GUI_UKLAD02.md](GUI_UKLAD02.md). Nagłówek zawiera menu **Projekt**,
 a domyślną zakładką przekrojów jest **Przekrój**.

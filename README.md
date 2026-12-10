@@ -42,7 +42,9 @@ pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
 ustawienia, sprawdzanie danych, tabela, wybór przekroju, wykres i diagnostyka.
 Moduły przełącza się w nagłówku, z zachowaniem ich stanu.
 [Zwarty układ GUI](docs/GUI_UKLAD02.md) udostępnia menu projektu i wykres
-wypełniający obszar wyników. Uruchom źródła przez `main.py` lub
+wypełniający obszar wyników. [Aktualizacja GUI 03](docs/GUI_UKLAD03.md)
+dodaje wyszukiwanie istniejących pikiet, zwijane panele obu modułów
+i wspólne menu eksportu. Uruchom źródła przez `main.py` lub
 `python -m obmiarownia`. Wcześniejszy kontrolny build raportów (onedir)
 w `output/report-build` oraz dystrybucja w `dist` wymagają przebudowania,
 aby zawierały aktualny układ GUI.

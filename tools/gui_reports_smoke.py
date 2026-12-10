@@ -24,19 +24,19 @@ def main():
     try:
         app.update();app.switch_module('Przekroje poprzeczne')
         p = app.cross_panel
-        assert all(b.cget('state') == 'disabled' for b in p.report_buttons)
+        assert all(p.export_menu.entry_state(i) == 'disabled' for i in (0,1))
         sources(app,DATA/'alignments/droga_Synt1.xml',DATA/'tin_profiles/synt1_102.xml',
                 DATA/'tin_profiles/synt1_odniesienie.xml')
         for key,value in [('start','0'),('end','750'),('step','25'),('t_min','-20'),('t_max','20')]:
             p.variables[key].set(value)
         run = compute(app)
-        assert all(b.cget('state') == 'normal' for b in p.report_buttons)
+        assert all(p.export_menu.entry_state(i) == 'normal' for i in (0,1))
         with patch('obmiarownia.cross_section_gui.filedialog.asksaveasfilename',return_value=''):
-            p.report_buttons[0].invoke();assert not app.busy
+            p.export_menu.menu.invoke(0);assert not app.busy
         for kind in ('PDF','XLSX'):
             path = OUT/('live.'+kind.lower())
             with patch('obmiarownia.cross_section_gui.filedialog.asksaveasfilename',return_value=str(path)):
-                p.report_buttons[0 if kind == 'PDF' else 1].invoke();wait(app)
+                p.export_menu.menu.invoke(0 if kind == 'PDF' else 1);wait(app)
             assert path.is_file() and 'Zapisano raport' in app.status.cget('text')
         project = OUT/'report.obmiar'
         with patch('obmiarownia.project_gui.messagebox.askyesno',return_value=True):
@@ -60,7 +60,7 @@ def main():
             for dark in (True,False):
                 app.theme.set(dark);app.change_theme();settle(app)
                 assert_layout(app)
-                buttons = [p.toggle_button,*p.report_buttons,p.export_button]
+                buttons = [p.export_menu]
                 boxes = [(b.winfo_rootx(),b.winfo_rootx()+b.winfo_width()) for b in buttons]
                 assert all(a.winfo_rooty()+a.winfo_height()<=b.winfo_rooty() or a.winfo_rootx()+a.winfo_width()<=b.winfo_rootx()
                     for a,b in zip(buttons,buttons[1:])), boxes
