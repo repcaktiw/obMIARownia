@@ -108,7 +108,7 @@ def exercise(app):
     for role,source in [('measurement','synt1_102.xml'),('reference','synt1_odniesienie.xml')]:
         panel.open_source(role,str(DATA/'tin_profiles'/source));wait(app)
     panel.width_mode.set(WIDTH_LABELS['range'])
-    panel.variables['t_min'].set('-20');panel.variables['t_max'].set('20')
+    panel.variables['left'].set('20');panel.variables['right'].set('20')
     print('QA: earthworks and reports',flush=True)
     panel.prepare();wait(app);panel.calculate();wait(app)
     run = panel.ui_state.run

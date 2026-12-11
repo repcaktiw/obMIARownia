@@ -49,7 +49,7 @@ def main():
             assert p.labels[role].winfo_ismapped() and 'Nie wczytano' in p.labels[role].cget('text')
             assert 'Nie można wykonać operacji' in p.summary.cget('text')
         sources(app,DATA/'alignments/droga_Synt1.xml',DATA/'tin_profiles/synt1_102.xml',DATA/'tin_profiles/synt1_odniesienie.xml')
-        for k,v in [('start','0'),('end','750'),('step','250'),('t_min','-20'),('t_max','20')]:p.variables[k].set(v)
+        for k,v in [('start','0'),('end','750'),('step','250'),('left','20'),('right','20')]:p.variables[k].set(v)
         run=compute(app);picker=p.station_choice
         assert all(p.export_menu.entry_state(i)=='normal' for i in range(3))
         assert [v.cget('text') for v in p.total_values]==['0,000 m³','90 000,000 m³','+90 000,000 m³']
@@ -90,8 +90,11 @@ def main():
                 app.theme.set(dark);app.change_theme();settle(app);assert_layout(app)
                 query(picker,'0+')
                 assert picker.listbox.cget('background')==('#253541' if dark else '#FFFFFF')
-                assert picker.window.winfo_rootx()+picker.window.winfo_width()<=app.winfo_screenwidth()
-                assert picker.window.winfo_rooty()+picker.window.winfo_height()<=app.winfo_screenheight()
+                from obmiarownia.popup_position import monitor_work_area
+                left,top,right,bottom=monitor_work_area(picker)
+                assert left<=picker.window.winfo_rootx() and top<=picker.window.winfo_rooty()
+                assert picker.window.winfo_rootx()+picker.window.winfo_width()<=right
+                assert picker.window.winfo_rooty()+picker.window.winfo_height()<=bottom
                 capture_window(picker.window,OUT/f'popup-{scale}-{dark}.png')
                 key(app,picker,'<Escape>');capture(app,OUT/f'cross-{scale}-{dark}.png')
             app.switch_module('Różnica modeli')

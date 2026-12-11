@@ -33,8 +33,13 @@ raportów znajduje się w `output/report-build`.
    **Przekroje w pełnych km** lub **Przekroje co wskazany krok**. Opcjonalne punkty trasy
    obejmują obsługiwane granice prostych, łuków i klotoid. Nie ma wyboru
    niwelety, jej punktów charakterystycznych ani punktów PI poza osią.
-4. Opcjonalne minimum/maksimum domiaru ograniczają obliczenie poprzecznie.
-   Oba puste oznaczają rzeczywisty zasięg pomiaru, bez domyślnej szerokości.
+4. Opcjonalne **Lewa granica od osi [m]** i **Prawa granica od osi [m]**
+   ograniczają obliczenie poprzecznie. Podaj obie odległości bez minusa,
+   np. `15` i `15` daje zakres domiarów od −15 do +15 m. Strony określa
+   kierunek wzrostu kilometrażu. Można wpisać zero po jednej stronie osi.
+   Pola są dostępne także przy pełnym zasięgu modeli; wpisanie granicy
+   automatycznie włącza ograniczenie szerokości. Wyczyszczenie obu pól
+   przywraca pełny zasięg modeli, bez domyślnej szerokości.
    Pola początku/końca pokazują metry do dwóch miejsc, ale nieedytowana
    granica wykorzystuje pełną wartość źródłową z czytnika osi. Informacja pod
    polem pokazuje dokładne źródło i wartość używaną w obliczeniach. Można
@@ -47,6 +52,8 @@ raportów znajduje się w `output/report-build`.
 6. Wybierz kilometraż z listy nad wykresem albo wiersz tabeli. Zakładka **Przekrój** pokazuje dokładnie ten sam
    indeks wyniku; dwuklik w tabeli otwiera tę zakładkę. Przyciski poprzedni/
    następny przesuwają wybór według kolejności kilometrażu.
+   Rozwijana lista otwiera się przy polu na jego monitorze i pozostaje
+   w obszarze roboczym tego monitora, również po przeniesieniu okna.
 7. **PDF…** lub **XLSX…** w pasku wyników pozwala wybrać plik
    docelowy. Raport zawiera tabelę i sumy do dwóch miejsc po przecinku.
    Brak wyniku pozostaje pusty / oznaczony `—`, bez przeliczania odcinków.

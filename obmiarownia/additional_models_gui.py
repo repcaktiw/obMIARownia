@@ -12,7 +12,7 @@ from .earthworks_snapshot import ProfilesSnapshot, EarthworksSnapshot, SectionOp
 from .gui_components import FullTextHint
 
 CHAINAGE_LABELS = {'range':'Wskazany zakres od–do', 'whole_axis':'Cała oś'}
-WIDTH_LABELS = {'range':'Wskazane domiary', 'models':'Pełny zasięg modeli'}
+WIDTH_LABELS = {'range':'Lewa i prawa granica od osi', 'models':'Pełny zasięg modeli'}
 
 
 class AdditionalModelsMixin:

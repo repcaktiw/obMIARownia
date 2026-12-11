@@ -100,7 +100,7 @@ def main():
         p = app.cross_panel
         sources(app,DATA/'alignments/droga_Synt1.xml',DATA/'tin_profiles/synt1_102.xml',
                 DATA/'tin_profiles/synt1_odniesienie.xml')
-        for key,value in [('start','0'),('end','750'),('step','250'),('t_min','-20'),('t_max','20')]:
+        for key,value in [('start','0'),('end','750'),('step','250'),('left','20'),('right','20')]:
             p.variables[key].set(value)
         run = compute(app)
         assert run.table.total_fill_volume == 90000

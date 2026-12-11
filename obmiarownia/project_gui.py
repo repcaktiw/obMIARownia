@@ -59,7 +59,7 @@ class ProjectPanelMixin:
             self.set_source_status(role,'Nie wybrano pliku','Nie wybrano pliku')
             self.menus[role].configure(values=['Brak danych']);self.menus[role].set('Brak danych')
         self.boundaries = {key:BoundaryInput() for key in ('start','end')}
-        for key,value in [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('t_min',''),('t_max','')]:
+        for key,value in [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('left',''),('right','')]:
             self.variables[key].set(value)
         for key,field in self.boundaries.items():self.boundary_labels[key].configure(text=field.description())
         self.vertices.set(False)
@@ -160,7 +160,8 @@ class ProjectPanelMixin:
         s = snapshot.settings
         self.variables['step'].set(repr(s.step));self.variables['mode'].set(MODE_LABELS[s.mode])
         self.vertices.set(s.include_vertices)
-        for key,value in zip(('t_min','t_max'),s.t_range or ('',''),strict=True):
+        distances = (-s.t_range[0], s.t_range[1]) if s.t_range else ('', '')
+        for key,value in zip(('left','right'),distances,strict=True):
             self.variables[key].set('' if value == '' else repr(value))
         options = snapshot.options
         self.chainage_mode.set(CHAINAGE_LABELS[options.chainage if options else 'range'])

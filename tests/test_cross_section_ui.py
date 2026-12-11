@@ -10,6 +10,7 @@ from matplotlib.collections import LineCollection
 
 from obmiarownia.cross_section_ui import (
     SectionRequest, SectionUIState, prepare_sections, table_values, section_status, diagnostic_summary,
+    axis_side_limits,
 )
 from obmiarownia.cross_section_view import draw_section
 from obmiarownia.model import Mesh
@@ -52,6 +53,29 @@ def test_decimal_comma_and_blank_range_defaults_are_supported():
     assert prepared.settings['start'] == prepared.axis.info.station_start
     assert prepared.settings['end'] == prepared.axis.station_end
     assert prepared.settings['step'] == 25.5 and prepared.settings['t_range'] is None
+
+
+@pytest.mark.parametrize('left,right,expected', [
+    ('15', '15', (-15, 15)), ('12,5', '7.25', (-12.5, 7.25)),
+    ('0', '8', (0, 8)), ('8', '0', (-8, 0)),
+])
+def test_distances_from_axis_reach_engine_with_correct_sides(left, right, expected):
+    limits = axis_side_limits(left, right)
+    prepared = prepare_sections(replace(request(), t_min=limits[0], t_max=limits[1]))
+    assert prepared.settings['t_range'] == expected
+
+
+def test_blank_axis_distances_keep_full_model_extent():
+    assert axis_side_limits(' ', '') == ('', '')
+
+
+@pytest.mark.parametrize('left,right', [
+    ('15', ''), ('', '15'), ('-15', '15'), ('15', '-15'),
+    ('0', '0'), ('nan', '15'), ('15', 'inf'), ('x', '15'),
+])
+def test_invalid_axis_distances_are_rejected(left, right):
+    with pytest.raises(ValueError):
+        axis_side_limits(left, right)
 
 
 def test_revision_invalidation_rejects_stale_jobs_and_clears_selection(run):

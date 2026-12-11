@@ -27,7 +27,7 @@ def main():
         assert all(p.export_menu.entry_state(i) == 'disabled' for i in (0,1))
         sources(app,DATA/'alignments/droga_Synt1.xml',DATA/'tin_profiles/synt1_102.xml',
                 DATA/'tin_profiles/synt1_odniesienie.xml')
-        for key,value in [('start','0'),('end','750'),('step','25'),('t_min','-20'),('t_max','20')]:
+        for key,value in [('start','0'),('end','750'),('step','25'),('left','20'),('right','20')]:
             p.variables[key].set(value)
         run = compute(app)
         assert all(p.export_menu.entry_state(i) == 'normal' for i in (0,1))

@@ -37,7 +37,7 @@ def main():
     try:
         app.update();app.switch_module('Przekroje poprzeczne')
         p = app.cross_panel;sources(app,*copied)
-        for key,value in [('start','0'),('end','750'),('step','250'),('t_min','-20'),('t_max','20')]:
+        for key,value in [('start','0'),('end','750'),('step','250'),('left','20'),('right','20')]:
             p.variables[key].set(value)
         run = compute(app)
         assert_layout(app)
@@ -63,6 +63,8 @@ def main():
                 patch('obmiarownia.model.Mesh.__post_init__',side_effect=AssertionError('Mesh created'))):
             p.open_project(destination);wait(app)
         assert isinstance(p.ui_state.run,EarthworksSnapshot)
+        assert (p.variables['left'].get(),p.variables['right'].get()) == ('20.0','20.0')
+        assert (p.request().t_min,p.request().t_max) == ('-20.0','20.0')
         assert_layout(app)
         assert p.ui_state.selected == 0
         assert [p.tree.item(i,'values') for i in p.tree.get_children()] == rows

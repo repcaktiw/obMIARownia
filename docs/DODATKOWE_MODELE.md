@@ -23,7 +23,10 @@ oraz przewijanie, aby zachować dostęp do parametrów i miejsce na wykres.
   istnieją w tym wyniku. Raporty robót ziemnych PDF/XLSX są wyłączone.
 
 Zakres kilometrażu (**Cała oś** / **Wskazany zakres od–do**) i szerokość
-(**Pełny zasięg modeli** / **Wskazane domiary**) są niezależne.
+(**Pełny zasięg modeli** / **Lewa i prawa granica od osi**) są niezależne.
+Granice wpisuje się jako nieujemne odległości od osi, np. lewa `15`,
+prawa `10` daje domiary od −15 do +10 m. Wpisanie granic automatycznie
+włącza ograniczenie szerokości; wyczyszczenie obu pól przywraca pełny zasięg.
 Dotychczasowe sposoby pikietowania, krok i punkty charakterystyczne pozostają.
 W samych przekrojach każdy model ma własny pełny zasięg. W robotach ziemnych
 modele dodatkowe nie rozszerzają zakresu pomiaru ani obliczeń. Braki pokrycia

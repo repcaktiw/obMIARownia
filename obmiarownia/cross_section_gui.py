@@ -12,7 +12,7 @@ from . import alignment, landxml
 from .cross_section_ui import (
     SectionRequest, SectionUIState, table_values, section_status, diagnostic_summary,
     diagnostic_groups, source_summary, format_volume,
-    BoundaryInput, MODE_LABELS, mode_value, format_chainage, user_message,
+    BoundaryInput, MODE_LABELS, mode_value, format_chainage, user_message, axis_side_limits,
 )
 from .cross_section_view import draw_section,legend_items,scale_description
 from .gui import PANEL, AUX, TEXT, ACCENT, WARNING
@@ -49,7 +49,7 @@ class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
         self.boundaries = {key:BoundaryInput() for key in ('start','end')}
         self.boundary_labels,self.entries = {},{}
         self.variables = {key:tk.StringVar(value=value) for key,value in
-            [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('t_min',''),('t_max','')]}
+            [('start',''),('end',''),('step','25'),('mode',MODE_LABELS['full_chainage']),('left',''),('right','')]}
         self.vertices = tk.BooleanVar(value=False)
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(1, weight=1)
@@ -113,14 +113,14 @@ class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
         app.label(self.form,'Granice prostych, łuków i klotoid.\nBez punktów niwelety i PI poza osią.',
                   wraplength=230,justify='left',font=ctk.CTkFont(size=11)).grid(row=row+2,column=0,padx=8,pady=5)
         row += 3
-        for key,title in [('t_min','Minimalny domiar [m] — opcjonalnie'),('t_max','Maksymalny domiar [m] — opcjonalnie')]:
+        for key,title in [('left','Lewa granica od osi [m]'),('right','Prawa granica od osi [m]')]:
             app.label(self.form,title,anchor='w').grid(row=row,column=0,sticky='ew',padx=8,pady=(8,2))
             entry = ctk.CTkEntry(self.form,textvariable=self.variables[key],fg_color=AUX,text_color=TEXT)
             entry.grid(row=row+1,column=0,sticky='ew',padx=8)
             self.controls.append(entry)
             self.entries[key] = entry
             row += 2
-        app.label(self.form,'Puste granice domiaru: rzeczywisty zasięg pomiaru.\nModele i oś muszą mieć zgodny układ\ni jednostki w metrach.',
+        app.label(self.form,'Podaj obie odległości bez minusa, np. 15 i 15.\nStrony zgodnie ze wzrostem kilometrażu.\nWpisanie granic włącza ograniczenie szerokości. Oba pola puste: pełny zasięg modeli.\nModele i oś muszą mieć zgodny układ i jednostki w metrach.',
                   wraplength=230,justify='left',font=ctk.CTkFont(size=11)).grid(row=row,column=0,padx=8,pady=12)
         self.workspace = ctk.CTkFrame(self,fg_color=PANEL,corner_radius=PANEL_RADIUS)
         self.workspace.grid(row=1,column=1,sticky='nsew')
@@ -293,9 +293,10 @@ class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
 
     def setting_changed(self,key):
         if self.updating: return
-        if key in ('t_min','t_max') and self.variables[key].get().strip():
+        if key in ('left','right'):
             self.updating = True
-            self.width_mode.set(WIDTH_LABELS['range'])
+            has_limit = any(self.variables[k].get().strip() for k in ('left','right'))
+            self.width_mode.set(WIDTH_LABELS['range' if has_limit else 'models'])
             self.updating = False
         if key in self.boundaries:
             field = self.boundaries[key]
@@ -366,14 +367,14 @@ class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
 
     def request(self,profiles_only=False):
         options = self.section_options()
+        limits = axis_side_limits(self.variables['left'].get(), self.variables['right'].get()) if options.width == 'range' else ('', '')
         selected = lambda role:self.selected_source(role).index if self.paths[role] and role in self.choices else 0
         return SectionRequest(self.paths['axis'],selected('axis'),
             self.paths['measurement'],selected('measurement'),self.paths['reference'],selected('reference'),
             '' if options.chainage == 'whole_axis' else self.boundaries['start'].request_text('Początek kilometrażu'),
             '' if options.chainage == 'whole_axis' else self.boundaries['end'].request_text('Koniec kilometrażu'),
             self.variables['step'].get(),mode_value(self.variables['mode'].get()),self.vertices.get(),
-            self.variables['t_min'].get() if options.width == 'range' else '',
-            self.variables['t_max'].get() if options.width == 'range' else '')
+            *limits)
 
     def prepare(self):
         if self.app.busy or not all(self.paths.values()): return
@@ -741,8 +742,8 @@ class CrossSectionPanel(AdditionalModelsMixin,ProjectPanelMixin,ctk.CTkFrame):
         options = self.section_options()
         for key in ('start','end'):
             self.entries[key].configure(state='disabled' if busy or options.chainage == 'whole_axis' else 'normal')
-        for key in ('t_min','t_max'):
-            self.entries[key].configure(state='disabled' if busy or options.width == 'models' else 'normal')
+        for key in ('left','right'):
+            self.entries[key].configure(state='disabled' if busy else 'normal')
         self.generate_button.configure(state='normal' if not busy and self.paths['axis'] and self.project.models else 'disabled')
         index = self.ui_state.selected
         self.station_choice.configure(state='readonly' if not busy and run is not None and run.sections else 'disabled')

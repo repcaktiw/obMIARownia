@@ -35,7 +35,7 @@ def main():
         assert all(p.export_menu.entry_state(i)=='disabled' for i in range(3))
         capture(app,OUT/'empty.png')
         sources(app,axis,OUT/'measurement.xml',OUT/'reference.xml')
-        for k,v in [('start','0'),('end','10'),('step','5'),('t_min','-8'),('t_max','8')]:p.variables[k].set(v)
+        for k,v in [('start','0'),('end','10'),('step','5'),('left','8'),('right','8')]:p.variables[k].set(v)
         run=compute(app)
         assert abs(run.table.total_cut_volume-32)<1e-10 and abs(run.table.total_fill_volume-32)<1e-10
         assert abs(run.table.balance)<1e-10

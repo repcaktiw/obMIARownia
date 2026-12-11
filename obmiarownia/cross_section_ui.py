@@ -139,6 +139,21 @@ def number(text, label):
     return value
 
 
+def axis_side_limits(left, right):
+    """Convert GUI distances from the axis to the signed engine request."""
+    if not left.strip() and not right.strip():
+        return '', ''
+    if not left.strip() or not right.strip():
+        raise ValueError('Podaj obie granice od osi: lewą i prawą, albo pozostaw oba pola puste.')
+    lo = number(left, 'Lewa granica od osi')
+    hi = number(right, 'Prawa granica od osi')
+    if lo < 0 or hi < 0:
+        raise ValueError('Granice od osi podaj jako nieujemne odległości w metrach, bez minusa.')
+    if lo + hi == 0:
+        raise ValueError('Co najmniej jedna granica od osi musi być większa od zera.')
+    return repr(-lo), repr(hi)
+
+
 @dataclass(frozen=True)
 class PreparedSections:
     axis: object

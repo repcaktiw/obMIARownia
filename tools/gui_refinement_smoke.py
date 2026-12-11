@@ -87,7 +87,7 @@ def main():
         p.restore_project_ui(old);settle(app)
         assert p.capture_project_ui()['source_descriptions']==old['source_descriptions']
         assert not p.labels['measurement'].winfo_ismapped()
-        for key,value in [('start','0'),('end','750'),('step','250'),('t_min','-20'),('t_max','20')]:
+        for key,value in [('start','0'),('end','750'),('step','250'),('left','20'),('right','20')]:
             p.variables[key].set(value)
         run=compute(app)
         # Presentation stress only; the calculated run and exports remain untouched.

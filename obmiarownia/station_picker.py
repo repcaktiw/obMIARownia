@@ -4,6 +4,7 @@ import customtkinter as ctk
 from .station_search import StationIndex
 from .cross_section_ui import format_chainage
 from .gui_components import keyboard_button, FullTextHint
+from .popup_position import monitor_work_area, popup_rectangle
 
 
 class StationPicker(ctk.CTkFrame):
@@ -131,12 +132,10 @@ class StationPicker(ctk.CTkFrame):
 
     def place_popup(self):
         scale=self._get_widget_scaling()
-        sw,sh=self.winfo_screenwidth(),self.winfo_screenheight()
-        width=min(sw-16,max(self.winfo_width(),int(450*scale)))
-        height=min(int(240*scale),sh-32)
-        x=max(8,min(self.winfo_rootx(),sw-width-8))
-        below=self.winfo_rooty()+self.winfo_height()+3
-        y=below if below+height<=sh-16 else max(8,self.winfo_rooty()-height-3)
+        anchor=(self.winfo_rootx(),self.winfo_rooty(),self.winfo_width(),self.winfo_height())
+        x,y,width,height=popup_rectangle(anchor,monitor_work_area(self),scale)
+        # A leading '+' preserves absolute desktop coordinates even for a
+        # negative origin (e.g. '+-1200'); '-' alone means right/bottom offset.
         self.window.geometry(f'{width}x{height}+{x}+{y}')
         self.message.configure(wraplength=max(100,int(width/scale)-24))
 

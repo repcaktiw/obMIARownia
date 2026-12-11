@@ -91,9 +91,19 @@ def main():
         assert old_result.above > 0
         app.switch_module('Przekroje poprzeczne')
         panel = app.cross_panel
+        # Users must be able to type limits directly in full-model mode.
+        assert panel.section_options().width == 'models'
+        for key in ('left','right'):
+            assert panel.entries[key].cget('state') == 'normal'
+            panel.entries[key].insert(0,'15')
+        assert panel.section_options().width == 'range'
+        assert (panel.request().t_min,panel.request().t_max) == ('-15.0','15.0')
+        for key in ('left','right'):
+            panel.entries[key].delete(0,'end')
+        assert panel.section_options().width == 'models'
         sources(app,DATA/'alignments/droga_Synt1.xml',DATA/'tin_profiles/synt1_102.xml',
                 DATA/'tin_profiles/synt1_odniesienie.xml')
-        for key,value in [('start','0'),('end','750'),('step','250'),('t_min','-20'),('t_max','20')]:
+        for key,value in [('start','0'),('end','750'),('step','250'),('left','20'),('right','20')]:
             panel.variables[key].set(value)
         run = compute(app)
         assert abs(run.table.total_fill_volume-90000) < .01
@@ -129,12 +139,13 @@ def main():
         assert app.workflow.result is old_result
         app.switch_module('Przekroje poprzeczne')
         assert panel.ui_state.run is run and panel.ui_state.selected == 2
+        wait(app)  # Switching modules may still be rendering the other module.
         panel.variables['step'].set('-1')
         assert panel.ui_state.run is None and not panel.tree.get_children()
         assert panel.calculate_button.cget('state') == 'disabled'
         assert panel.export_menu.entry_state(2) == 'disabled'
         panel.prepare(); wait(app)
-        assert panel.ui_state.prepared is None and 'Krok' in panel.summary.cget('text')
+        assert panel.ui_state.prepared is None and 'Krok' in panel.details.get('1.0','end')
         panel.variables['step'].set('250')
         run = compute(app)
         # Actual analytic source files -> GUI catalogue/prepare -> worker ->
@@ -162,7 +173,7 @@ def main():
         for role in ('axis','measurement'):
             panel.menus[role].set(panel.choices[role][1][0])
             panel.source_selected(role)
-        for key,value in [('step','25'),('t_min',''),('t_max','')]: panel.variables[key].set(value)
+        for key,value in [('step','25'),('left',''),('right','')]: panel.variables[key].set(value)
         incomplete = compute(app)
         assert incomplete.axis.info.name == long_axis
         assert long_axis in panel.menus['axis'].get()
@@ -237,7 +248,7 @@ def main():
             for path,i in [(m,model_index),(r,2)]:
                 assert hashlib.sha256(path.read_bytes()).hexdigest() == manifest['local_cases'][i]['sha256']
             sources(app,axis,m,r)
-            panel.variables['t_min'].set('');panel.variables['t_max'].set('')
+            panel.variables['left'].set('');panel.variables['right'].set('')
             panel.variables['step'].set('25');panel.vertices.set(True)
             real = compute(app)
             assert real.complete
