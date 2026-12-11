@@ -41,6 +41,10 @@ pozostaje nierozstrzygnięta przerwa wewnętrzna odniesienia.
 [Dodatkowe modele i same przekroje](docs/DODATKOWE_MODELE.md): zwijana lista TIN,
 niezależne zakresy kilometrażu/szerokości i generowanie profili bez robót ziemnych,
 z zapisem projektu i eksportem DXF również bez XML.
+Dokumentacja zawiera analizę real4, km 6+760, oraz zachowywanie jednoznacznych
+fragmentów dodatku z przerwą w zakresie konfliktu wysokości. Przyszły kierunek
+rozwoju opisuje [pełny przekrój siatki 3D](docs/PELNY_PRZEKROJ_3D.md) — plan
+obsługi pionowych ścian, przewieszek i wielu rzędnych przy jednym domiarze.
 
 [Instrukcja GUI przekrojów](docs/GUI_PRZEKROJE.md): wybór osi i powierzchni,
 ustawienia, sprawdzanie danych, tabela, wybór przekroju, wykres i diagnostyka.

@@ -32,10 +32,12 @@ class Mesh:
             raise GeometryError("Współrzędne zawierają NaN lub nieskończoność.")
         if self.faces.min() < 0 or self.faces.max() >= len(self.points):
             raise GeometryError("Trójkąt odwołuje się do nieistniejącego punktu.")
-        t = self.points[self.faces]
-        cross = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-        if np.any(np.abs(cross[:, 2]) <= 1e-12):
-            raise GeometryError("Zdegenerowany trójkąt w XY. Popraw plik przed obliczeniami.")
+        # Bound temporary allocations for million-face models; same XY rule.
+        for start in range(0,len(self.faces),65536):
+            t = self.points[self.faces[start:start+65536], :2]
+            u,v = t[:,1]-t[:,0],t[:,2]-t[:,0]
+            if np.any(np.abs(u[:,0]*v[:,1]-u[:,1]*v[:,0]) <= 1e-12):
+                raise GeometryError("Zdegenerowany trójkąt w XY. Popraw plik przed obliczeniami.")
         # Arrays are immutable: cached geometry and analysis cannot silently go stale.
         self.points.setflags(write=False)
         self.faces.setflags(write=False)

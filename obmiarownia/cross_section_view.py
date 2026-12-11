@@ -9,6 +9,7 @@ from matplotlib.colors import to_hex
 from .cross_section_ui import section_status,format_chainage
 from .earthworks_snapshot import ProfileSection
 from .additional_models import model_label
+from .optional_profile import conflict_gaps
 
 
 def draw_section(ax, section, dark=False, *, show_title=True, additional=()):
@@ -54,12 +55,18 @@ def draw_section(ax, section, dark=False, *, show_title=True, additional=()):
                        color=colors[role],marker='o',label=name+' — kontakt punktowy')
     for model,profile in additional:
         segments = [[(s.start.t,s.start.h),(s.end.t,s.end.h)] for f in profile.fragments for s in f.spans]
-        if segments:
-            ax.add_collection(LineCollection(segments,colors=model.color,linewidths=2,label=model_label(model)))
+        conflicts = conflict_gaps(profile)
+        label = model_label(model)
+        if conflicts:
+            label += ' — niepełny: konflikt wysokości' if segments or profile.isolated_points else ' — cały profil: konflikt wysokości'
+        if segments or conflicts and not profile.isolated_points:
+            # An empty collection supplies only a legend entry for an entirely
+            # ambiguous model; no made-up profile or bounding heights.
+            ax.add_collection(LineCollection(segments,colors=model.color,linewidths=2,label=label))
             points.extend(p for segment in segments for p in segment)
         if profile.isolated_points:
             ax.scatter([p.t for p in profile.isolated_points],[p.h for p in profile.isolated_points],
-                       color=model.color,label=model_label(model) if not segments else None)
+                       color=model.color,label=label if not segments else None)
             points.extend((p.t,p.h) for p in profile.isolated_points)
     ax.autoscale_view()
     domain = comp.measurement_ranges if comp else ()

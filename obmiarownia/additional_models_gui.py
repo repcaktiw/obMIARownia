@@ -7,9 +7,10 @@ from tkinter import filedialog, colorchooser, messagebox
 import customtkinter as ctk
 
 from . import landxml
-from .additional_models import load_additional, generate_profiles, model_label, profile_status
+from .additional_models import load_additional, generate_profiles, model_label, profile_status, import_messages
 from .earthworks_snapshot import ProfilesSnapshot, EarthworksSnapshot, SectionOptions
 from .gui_components import FullTextHint
+from .optional_profile import conflict_gaps
 
 CHAINAGE_LABELS = {'range':'Wskazany zakres od–do', 'whole_axis':'Cała oś'}
 WIDTH_LABELS = {'range':'Lewa i prawa granica od osi', 'models':'Pełny zasięg modeli'}
@@ -141,23 +142,34 @@ class AdditionalModelsMixin:
             visible = self.additional_visibility[model.number]
             visible.set(model.visible)
             ctk.CTkCheckBox(frame,text=f'{model.number:02d}',width=55,variable=visible,state=state,
-                command=lambda m=model,v=visible:self.edit_additional(m.number,visible=v.get())).grid(row=2*row,column=0,padx=2,pady=(5,1))
+                command=lambda m=model,v=visible:self.edit_additional(m.number,visible=v.get())).grid(row=3*row,column=0,padx=2,pady=(5,1))
             entry = ctk.CTkEntry(frame,width=115,state=state)
             if state == 'disabled':entry.configure(state='normal')
             entry.insert(0,model.name);entry.configure(state=state)
-            entry.grid(row=2*row,column=1,sticky='ew',padx=2)
+            entry.grid(row=3*row,column=1,sticky='ew',padx=2)
             entry.bind('<Return>',lambda e,m=model,w=entry:self.edit_additional(m.number,name=w.get()))
             FullTextHint(entry,lambda m=model:model_label(m))
             color = ctk.CTkButton(frame,text='■',width=28,fg_color=model.color,hover_color=model.color,state=state,
                                  command=lambda m=model:self.choose_additional_color(m))
-            color.grid(row=2*row,column=2,padx=2)
+            color.grid(row=3*row,column=2,padx=2)
             FullTextHint(color,lambda m=model:m.color+' — zmień kolor')
             file = files.get(model.file_id)
             source = f'{file.original_name if file else "XML"} · TIN {model.surface_index+1}: {model.surface_name}'
             label = self.app.label(frame,source[:30]+('…' if len(source)>30 else ''),font=ctk.CTkFont(size=10),anchor='w')
-            label.grid(row=2*row+1,column=0,columnspan=2,sticky='ew',padx=2)
+            label.grid(row=3*row+1,column=0,columnspan=2,sticky='ew',padx=2)
             FullTextHint(label,lambda m=model,s=source:s+'\n'+'\n'.join(m.messages))
-            self.app.button(frame,'×',lambda m=model:self.remove_additional(m.number),width=28,height=24,state=state).grid(row=2*row+1,column=2,padx=2)
+            self.app.button(frame,'×',lambda m=model:self.remove_additional(m.number),width=28,height=24,state=state).grid(row=3*row+1,column=2,padx=2)
+            warnings = import_messages(model.messages)
+            conflict_count = sum(bool(conflict_gaps(p)) for p in model.profiles if p is not None)
+            if warnings or conflict_count:
+                text = '\n'.join(w.split('Przykłady:')[0].removeprefix(landxml.OPTIONAL_IMPORT_PREFIX).strip() for w in warnings)
+                if conflict_count:
+                    text += ('\n' if text else '')+f'Konflikt wysokości: {conflict_count} przekrojów. Zakresy: Diagnostyka.'
+                warning = self.app.label(frame,text,wraplength=220,justify='left',anchor='w',
+                    font=ctk.CTkFont(size=10))
+                warning.configure(text_color=('#925B00','#F1B85B'))
+                warning.grid(row=3*row+2,column=0,columnspan=3,sticky='ew',padx=2,pady=(0,4))
+                FullTextHint(warning,lambda m=model:'\n'.join(m.messages))
 
     def generate_only(self):
         if self.app.busy or not self.paths['axis'] or not self.project.models:return

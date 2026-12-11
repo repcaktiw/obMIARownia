@@ -125,7 +125,7 @@ class TerrainProfile:
     fragments: tuple[ProfileFragment, ...]
     isolated_points: tuple[ProfilePoint, ...]
     gaps: tuple[ProfileGap, ...]
-    status: str  # profile / point_contact / no_intersection
+    status: str  # also partial_conflict / height_conflict for display models
     notices: tuple[ProfileNotice, ...]
     candidate_faces: int
 
@@ -207,13 +207,27 @@ def _classify_gaps(mesh, line, fragments, gaps):
 
 
 def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
-                  t_range: tuple[float, float] | None = None) -> TerrainProfile:
+                  t_range: tuple[float, float] | None = None,
+                  classify_gaps: bool = True) -> TerrainProfile:
+    """Strict profile for earthworks; ambiguity still rejects the section."""
+    return _intersect_tin(mesh,section,t_range=t_range,classify_gaps=classify_gaps)
+
+
+def intersect_optional_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
+                           t_range: tuple[float, float] | None = None) -> TerrainProfile:
+    """Display-only variant A: retain unambiguous spans, record height conflicts."""
+    return _intersect_tin(mesh,section,t_range=t_range,classify_gaps=False,additional=True)
+
+
+def _intersect_tin(mesh, section, *, t_range=None, classify_gaps=True, additional=False):
     """Return source-TIN spans, isolated contacts and uncovered open intervals.
 
     With t_range=None the finite working range is the projection of all used
     TIN vertices; it is not a default cross-section width. Explicit t_range
     only clips, never extrapolates. Gaps of any positive representable length
     remain gaps. No area, volume, second model or vertical alignment is used.
+    classify_gaps=False is for display-only models: preserve raw gaps without
+    constructing a global triangle union or inferring their topology.
     """
     if not isinstance(mesh, Mesh):
         raise ProfileGeometryError('Wymagany model Mesh z trójkątami TIN.')
@@ -300,6 +314,10 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
         if lo <= hi:
             hits.append(_Hit(lo, hi, original.height(lo), original.height(hi), int(face)))
 
+    if additional:
+        from .optional_profile import resolve_optional_hits
+        return resolve_optional_hits(mesh,section,line,requested,window,hits,notices,len(candidates))
+
     starts, ends, contacts = defaultdict(list), defaultdict(list), defaultdict(list)
     for hit in hits:
         if hit.lo == hit.hi:
@@ -369,7 +387,7 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
         cursor = max(cursor, hi)
     if cursor < window[1]:
         gaps.append(ProfileGap(cursor, window[1]))
-    if gaps and fragments:
+    if gaps and fragments and classify_gaps:
         try:
             gaps = _classify_gaps(mesh, line, fragments, gaps)
         except GEOSException:
@@ -381,7 +399,8 @@ def intersect_tin(mesh: Mesh, section: SectionLine | SectionFrame, *,
     if gaps:
         notices.append(ProfileNotice('uncovered_ranges',
             f'Przedziały bez danych: {len(gaps)}; bez łączenia i ekstrapolacji. '
-            'Klasyfikacja z topologii unii źródłowych trójkątów, nie z długości przerwy.'))
+            + ('Klasyfikacja z topologii unii źródłowych trójkątów, nie z długości przerwy.'
+               if classify_gaps else 'Podgląd dodatkowego modelu: bez globalnej klasyfikacji topologii przerw.')))
     return TerrainProfile(line, section if isinstance(section, SectionFrame) else None,
         TinProvenance(mesh.name, mesh.source, mesh.modified, tuple(mesh.notes), len(mesh.faces),
                       len(mesh.points), mesh.unit, mesh.crs, mesh.user_crs, mesh.axis_order),

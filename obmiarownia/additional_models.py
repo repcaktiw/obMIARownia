@@ -11,7 +11,8 @@ from .earthworks_snapshot import (AdditionalModel, FileReference, AttachmentRefe
     ProfilesSnapshot, ProfileSection, SavedAxis, SavedSettings, SnapshotContext,
     SourceSelection, BoundaryProvenance, SectionOptions, _axis_segment)
 from .stationing import generate_sections
-from .terrain_profile import intersect_tin
+from .terrain_profile import intersect_optional_tin
+from .optional_profile import conflict_gaps
 
 PALETTE = ('#9B59B6', '#D14D8B', '#4B9B50', '#D64545', '#6D72D8',
            '#8A8F32', '#B8860B', '#248B85', '#A66A3F', '#995A87')
@@ -19,6 +20,11 @@ PALETTE = ('#9B59B6', '#D14D8B', '#4B9B50', '#D64545', '#6D72D8',
 
 def model_label(model):
     return f'{model.number:02d}. {model.name}'
+
+
+def import_messages(messages):
+    """Persistent import diagnostics use the existing v2 messages field."""
+    return tuple(m for m in messages if m.startswith(landxml.OPTIONAL_IMPORT_PREFIX))
 
 
 def section_window(snapshot, section):
@@ -32,7 +38,7 @@ def section_window(snapshot, section):
 
 
 def sample_model(model, mesh, snapshot):
-    profiles, messages = [], []
+    profiles, messages = [], list(import_messages(mesh.notes))
     for section in snapshot.sections:
         try:
             window = section_window(snapshot,section)
@@ -40,11 +46,11 @@ def sample_model(model, mesh, snapshot):
                 profiles.append(None)
                 messages.append(f'{section.station!r} m: brak zakresu gotowego przekroju pomiaru')
                 continue
-            profile = intersect_tin(mesh,section.geometry_frame,t_range=window)
+            profile = intersect_optional_tin(mesh,section.geometry_frame,t_range=window)
             profiles.append(profile)
-            if not profile.fragments and not profile.isolated_points:
+            if not profile.fragments and not profile.isolated_points and not conflict_gaps(profile):
                 messages.append(f'{section.station!r} m: brak pokrycia')
-            messages.extend(f'{section.station!r} m: {n.message}' for n in profile.notices)
+            messages.extend(f'{model_label(model)}, {section.station!r} m: {n.message}' for n in profile.notices)
         except Exception as error:
             profiles.append(None)
             messages.append(f'{section.station!r} m: {error}')
@@ -56,7 +62,7 @@ def read_mesh(path, index, expected=None):
     before = fingerprint(path)
     if expected is not None and before != (expected.sha256,expected.size_bytes):
         raise ValueError('XML zmieniony; ponownie dodaj model z aktualnego pliku.')
-    mesh = landxml.load(path,index)
+    mesh = landxml.load_optional(path,index)
     if mesh.unit not in ('meter','metre','m'):
         raise ValueError('Dodatkowy model musi mieć jawne jednostki w metrach.')
     if fingerprint(path) != before:
@@ -69,7 +75,7 @@ def load_additional(path, index, number_value, snapshot=None):
     mesh, digest = read_mesh(path,index)
     file = FileReference(str(uuid4()),path.name,None,*digest)
     model = AdditionalModel(number_value,mesh.name,PALETTE[(number_value-1)%len(PALETTE)],
-                            True,file.file_id,index,mesh.name)
+                            True,file.file_id,index,mesh.name,messages=import_messages(mesh.notes))
     if snapshot is not None:
         model = sample_model(model,mesh,snapshot)
     return model,file,str(path)
@@ -107,7 +113,7 @@ def regenerate_models(snapshot, models, files, paths, next_number, options, *, r
             sampled.append(sampled_model)
             loaded += any(p is not None for p in sampled_model.profiles)
         except Exception as error:
-            sampled.append(replace(model,profiles=(),messages=(str(error),)))
+            sampled.append(replace(model,profiles=(),messages=(*import_messages(model.messages),str(error))))
     if require_source and not loaded:
         raise ValueError('Generowanie wymaga co najmniej jednej poprawnej powierzchni dodatkowej.\n'+
                          '\n'.join(model_label(m)+': '+'; '.join(m.messages) for m in sampled))
@@ -156,4 +162,7 @@ def visible_profiles(models, index):
 def profile_status(snapshot, index):
     count = sum(bool(m.profiles[index] and (m.profiles[index].fragments or m.profiles[index].isolated_points))
                 for m in snapshot.additional_models if index < len(m.profiles))
-    return f'Profile dostępne: {count}/{len(snapshot.additional_models)}'
+    conflicts = sum(bool(conflict_gaps(m.profiles[index])) for m in snapshot.additional_models
+                    if index<len(m.profiles) and m.profiles[index] is not None)
+    return f'Profile dostępne: {count}/{len(snapshot.additional_models)}'+(
+        f'; konflikt wysokości: {conflicts}' if conflicts else '')

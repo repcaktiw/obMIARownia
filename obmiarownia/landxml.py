@@ -2,7 +2,9 @@
 from array import array
 from dataclasses import dataclass
 from datetime import datetime
+from math import isfinite
 import json
+import tempfile
 from xml.sax.saxutils import quoteattr
 from defusedxml.ElementTree import iterparse
 import numpy as np
@@ -40,6 +42,10 @@ def events(path):
 
 
 def metadata(path):
+    return _metadata(events(path))
+
+
+def _metadata(event_stream):
     surfaces, unit, records = [], None, []
     current = None
     cs_attributes = None
@@ -47,7 +53,7 @@ def metadata(path):
     feature = False
     properties = {}
     root_seen = False
-    for event, tag, attrs, value in events(path):
+    for event, tag, attrs, value in event_stream:
         if event == "start":
             if not root_seen:
                 root_seen = True
@@ -108,6 +114,123 @@ def metadata(path):
     codes={s.crs_metadata.code for s in result}
     crs=next(iter(codes)) if len(codes)==1 else None
     return result, unit, crs
+
+
+OPTIONAL_IMPORT_PREFIX = '[LandXML wariant A] '
+
+
+def load_optional(path, index=0, progress=lambda *_: None):
+    """One XML pass for display models; omit ONLY exactly zero XY faces.
+
+    Ordinary point-before-face files resolve in bounded batches. If a face
+    precedes its points, spool that suffix to disk and resolve after the XML
+    pass. Keep source order, point IDs in diagnostic examples, and all points.
+    Mesh still enforces the strict nonzero-area threshold on surviving faces.
+    """
+    if index < 0:
+        raise GeometryError('Nie istnieje wybrana powierzchnia.')
+    points, faces, mapping, batch = array('d'), array('q'), {}, []
+    current, tin, hidden, ordinal, omitted = -1, False, 0, 0, 0
+    deferred = False
+    examples = []
+
+    def flush():
+        nonlocal omitted
+        if not batch:
+            return
+        try:
+            indices = np.array([tuple(mapping[k] for k in refs) for _,_,refs in batch], dtype=np.int64)
+        except KeyError as exc:
+            raise GeometryError(f'Brak punktu wskazanego przez trójkąt: {exc}.') from exc
+        values = np.frombuffer(points, dtype=np.float64).reshape(-1,3)
+        tri = values[indices, :2]
+        u, v = tri[:,1]-tri[:,0], tri[:,2]-tri[:,0]
+        zero = (u[:,0]*v[:,1]-u[:,1]*v[:,0]) == 0.0
+        omitted += int(zero.sum())
+        for i in np.flatnonzero(zero)[:max(0,8-len(examples))]:
+            number, identifier, refs = batch[i]
+            examples.append(f'F nr {number}'+(f' (id={identifier})' if identifier else '')+
+                            ': punkty '+', '.join(refs))
+        faces.frombytes(indices[~zero].tobytes())
+        batch.clear()
+
+    with tempfile.SpooledTemporaryFile(mode='w+t', max_size=1_048_576, encoding='utf-8') as pending:
+        def observed():
+            nonlocal current, tin, hidden, ordinal, deferred
+            for event, tag, attrs, value in events(path):
+                if event == 'start':
+                    if tag == 'Surface':
+                        current += 1
+                    if tag == 'Definition' and current == index:
+                        if attrs.get('surfType','').upper() != 'TIN':
+                            raise GeometryError('Obsługiwane są wyłącznie Definition surfType=TIN.')
+                        tin = True
+                elif current == index:
+                    if tag == 'P' and tin:
+                        flush()  # release any exported array view before extending points
+                        key = attrs.get('id')
+                        if not key or key in mapping:
+                            raise GeometryError('Brak identyfikatora lub powielony identyfikator punktu.')
+                        try:
+                            n,e,h = map(float,(value or '').split())
+                        except ValueError as exc:
+                            raise GeometryError(f'Nieprawidłowy punkt {key}: wymagane N E H.') from exc
+                        if not all(map(isfinite,(n,e,h))):
+                            raise GeometryError('Współrzędne zawierają NaN lub nieskończoność.')
+                        mapping[key] = len(mapping)
+                        points.extend((e,n,h))  # input axis order is applied after metadata is known
+                    elif tag == 'F' and tin:
+                        ordinal += 1
+                        if attrs.get('i','0').lower() in ('1','true'):
+                            hidden += 1
+                        else:
+                            refs = (value or '').split()
+                            if len(refs) != 3:
+                                raise GeometryError('Element F nie jest trójkątem.')
+                            item = (ordinal,attrs.get('id'),refs)
+                            if not deferred and any(k not in mapping for k in refs):
+                                flush()
+                                deferred = True
+                            if deferred:
+                                pending.write(json.dumps(item)+'\n')
+                            else:
+                                batch.append(item)
+                                if len(batch) >= 65536:
+                                    flush()
+                    elif tag in ('Definition','Surface'):
+                        tin = False
+                yield event,tag,attrs,value
+
+        surfaces,unit,_ = _metadata(observed())
+        if index >= len(surfaces):
+            raise GeometryError('Nie istnieje wybrana powierzchnia.')
+        flush()
+        pending.seek(0)
+        for line in pending:
+            batch.append(json.loads(line))
+            if len(batch) >= 65536:
+                flush()
+        flush()
+    if not faces:
+        raise GeometryError('Brak użytecznych trójkątów po pominięciu elementów o zerowym polu XY.')
+    info = surfaces[index]
+    order = info.axis_order or 'NE'
+    values = np.frombuffer(points,dtype=np.float64).reshape(-1,3)
+    if order == 'EN':
+        values = values[:,[1,0,2]]
+    notes = [f'ℹ Pominięto {hidden} trójkątów oznaczonych i=1 (niewidoczne).'] if hidden else []
+    if omitted:
+        noun = ('trójkąt' if omitted == 1 else 'trójkąty'
+                if 2 <= omitted % 10 <= 4 and not 12 <= omitted % 100 <= 14 else 'trójkątów')
+        notes.append(OPTIONAL_IMPORT_PREFIX+f'Pominięto {omitted} {noun} o zerowym polu XY. '
+                     'Mogą obejmować pionowe ściany poprawne w 3D; bez wypełniania luk. '
+                     'Przykłady: '+'; '.join(examples))
+    if info.description:
+        notes.append('Opis powierzchni: '+info.description)
+    progress(.75,'Odczyt dodatkowego TIN')
+    return Mesh(info.name,values,np.frombuffer(faces,dtype=np.int64).reshape(-1,3),unit,
+                info.crs_metadata.code,str(path),notes,bool(omitted),info.crs_metadata,info.user_crs,
+                order,'file' if info.axis_order else 'standard')
 
 
 def load(path, index=0, progress=lambda *_: None):

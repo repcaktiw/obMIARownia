@@ -2,7 +2,7 @@
 from dataclasses import fields
 from functools import lru_cache
 import json
-from math import isfinite, fsum
+from math import isfinite, fsum, hypot
 from pathlib import PureWindowsPath, PurePosixPath
 import re
 from types import UnionType
@@ -330,11 +330,30 @@ def validate_models(snapshot, files):
         for section,profile in zip(snapshot.sections,m.profiles):
             if profile is None: continue
             frame = section.geometry_frame
+            # intersect_tin removes the representational residue of a unit
+            # normal. Its line can differ from the raw frame by one ULP.
+            length = hypot(*frame.normal_en)
+            _require(abs(length-1) <= P.UNIT_VECTOR_TOLERANCE, 'Nieprawidłowa normalna przekroju.')
+            normal = tuple(v/length for v in frame.normal_en)
             _require(profile.frame == frame and profile.line.center_en == frame.center_en
-                     and profile.line.normal_en == frame.normal_en
+                     and profile.line.normal_en == normal
                      and profile.requested_range == section_window(snapshot,section), 'Nieaktualna geometria dodatkowego modelu.')
             _require(all(span.origin == 'tin' and span.start.t < span.end.t
                          for fragment in profile.fragments for span in fragment.spans), 'Nieprawidłowy dodatkowy profil.')
+            conflicts = [g for g in profile.gaps if g.kind == 'height_conflict']
+            _require(bool(conflicts) == (profile.status in ('partial_conflict','height_conflict')),
+                     'Nieprawidłowy stan konfliktu dodatkowego profilu.')
+            if conflicts:
+                lo,hi = profile.evaluated_range
+                _require(all(lo<=g.t_start<=g.t_end<=hi for g in conflicts), 'Nieprawidłowy zakres konfliktu wysokości.')
+                _require(profile.status == ('partial_conflict' if profile.fragments or profile.isolated_points else 'height_conflict'),
+                         'Nieprawidłowy stan konfliktu dodatkowego profilu.')
+                _require(all(not (s.start.t<g.t_end and g.t_start<s.end.t)
+                             for f in profile.fragments for s in f.spans for g in conflicts),
+                         'Geometria dodatkowego profilu przecina konflikt wysokości.')
+                _require(all(not (g.t_start<p.t<g.t_end or g.t_start==g.t_end==p.t)
+                             for p in profile.isolated_points for g in conflicts),
+                         'Kontakt punktowy leży w konflikcie wysokości.')
 
 
 def validate_profiles(snapshot):

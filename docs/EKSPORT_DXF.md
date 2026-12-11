@@ -1,11 +1,17 @@
 # Eksport przekrojów do DXF
 
+Aktualne zasady dodatkowych modeli, dokładnego łączenia ich fragmentów,
+kolorowej legendy 2D/3D i kontroli CAD opisuje
+[DODATKOWE_MODELE.md](DODATKOWE_MODELE.md#ciągłe-polilinie-i-legenda-dxf).
+
 ## Zakres i użycie
 
 Eksporter zapisuje dwa pliki **DXF 2007 (AC1021), w metrach** (`$INSUNITS=6`,
 `$MEASUREMENT=1`). Korzysta wyłącznie z gotowego `EarthworksRun`: nie przecina
 ponownie TIN, nie zmienia profili, pól, klasyfikacji, reguł luk i ekstrapolacji,
-polityki zastępstw ani kilometrażu tabeli. Wynik niepełny jest odrzucany.
+polityki zastępstw ani kilometrażu tabeli. Niepełny wynik obliczeń podstawowych
+jest odrzucany. Częściowy profil dodatku może być eksportowany: zachowuje
+jednoznaczne fragmenty i przerwy konfliktów wysokości, bez ich łączenia.
 Alerty braku pomiaru, rozłączności i zastąpienia profilu nie blokują kompletnego
 wyniku z zachowaną diagnostyką.
 

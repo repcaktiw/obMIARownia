@@ -19,6 +19,7 @@ from ezdxf import units
 from .alignment import LineSegment,ArcSegment,ClothoidSegment
 from .earthworks_snapshot import ProfilesSnapshot
 from .additional_models import visible_profiles, model_label
+from .optional_profile import conflict_gaps
 from .cross_section_ui import format_chainage,diagnostic_summary,diagnostic_level
 
 
@@ -262,11 +263,12 @@ def _description(section,section_id):
     return '\\P'.join(part for line in text for part in wrap(line,width=90))
 
 
-def _annotations(layout,section,section_id,names,meta,bounds,header_rows):
+def _annotations(layout,section,section_id,names,meta,bounds,header_rows,models=()):
     xmin,ymin,xmax,ymax=bounds
     layer=names['frame']
-    # All rows reserve the longest description AND a four-row legend.
-    rect=(xmin-4,ymin-2,max(xmax+1,xmin+50),ymax+4+header_rows*.55)
+    # Reserve description, base legend, and all wrapped additional-model rows.
+    extra_height = optional_legend_height(models)
+    rect=(xmin-4,ymin-2,max(xmax+1,xmin+50),ymax+4+header_rows*.55+extra_height)
     for value in sorted(set((*_ticks(xmin,xmax),0.0))):
         _tag(layout.add_line((value,ymin),(value,ymin-.12),dxfattribs={'layer':layer}),meta,role='annotation',origin='offset_tick')
         _tag(layout.add_text(f'{value:.2f}',dxfattribs={'layer':layer,'height':.22,
@@ -300,6 +302,7 @@ def _annotations(layout,section,section_id,names,meta,bounds,header_rows):
             'color':aci,'true_color':rgb,'linetype':style}),meta,role='annotation',origin='legend')
         _tag(layout.add_text(label,dxfattribs={'layer':names['annotation'],
             'insert':(x+2,y-.08),'height':.23}),meta,role='annotation',origin='legend')
+    draw_optional_legend(layout,models,section_id,meta,rect[0]+.5,ymax+2.7+extra_height)
     return rect
 
 
@@ -397,14 +400,61 @@ def optional_geometry(models,index):
         c,n = profile.line.center_en,profile.line.normal_en
         def world(t,h):return c[0]+t*n[0],c[1]+t*n[1],h
         for fragment in profile.fragments:
+            local = []
+            def finish():
+                if local:
+                    result.append((model,ExportLine(f'additional_{model.number}','tin',tuple(local),
+                                                   tuple(world(t,h) for t,h in local))))
             for span in fragment.spans:
-                local = ((span.start.t,span.start.h),(span.end.t,span.end.h))
-                result.append((model,ExportLine(f'additional_{model.number}','tin',local,
-                                                tuple(world(t,h) for t,h in local))))
+                a,b = (span.start.t,span.start.h),(span.end.t,span.end.h)
+                # Fragment identity AND exact t,H equality. Keep genuine gaps
+                # and even accepted height roundoff as separate source lines.
+                if local and local[-1] != a:
+                    finish()
+                    local = []
+                if not local:
+                    local.append(a)
+                local.append(b)
+            finish()
         for point in profile.isolated_points:
             result.append((model,ExportLine(f'additional_{model.number}','tin_point',
                 ((point.t,point.h),),(world(point.t,point.h),))))
     return tuple(result)
+
+
+def exported_models(geometry):
+    return tuple({m.number:m for m,_ in geometry}.values())
+
+
+def optional_legend_height(models):
+    return .6*sum(len(wrap(model_label(m),width=86)) for m in models)+.3 if models else 0.
+
+
+def draw_optional_legend(layout,models,prefix,meta,x,top,frame=None):
+    """One colored sample per model, wrapped labels, in sheet or section plane."""
+    def point(t,h):
+        if frame is None:return (t,h,0)
+        c,n = frame.center_en,frame.normal_en
+        return (c[0]+t*n[0],c[1]+t*n[1],h)
+    row = 0
+    for model in models:
+        attributes = {'layer':prefix+'_opis','color':7,'true_color':int(model.color[1:],16)}
+        for line_index,label in enumerate(wrap(model_label(model),width=86)):
+            y = top-row*.6
+            extra = dict(role='annotation',origin='legend',model_number=model.number,model_name=model.name)
+            if line_index == 0:
+                _tag(layout.add_line(point(x,y),point(x+1.5,y),dxfattribs=attributes),meta,
+                     **extra,entity_kind='legend_sample')
+            if frame is None:
+                entity = layout.add_text(label,dxfattribs={**attributes,'insert':point(x+2,y-.08),'height':.25})
+            else:
+                n = frame.normal_en
+                # Surface names are literal text, never MTEXT formatting codes.
+                literal = label.replace('\\','\\\\').replace('{','\\{').replace('}','\\}')
+                entity = layout.add_mtext(literal,dxfattribs={**attributes,'insert':point(x+2,y+.12),
+                    'char_height':.25,'width':45,'text_direction':(*n,0),'extrusion':(n[1],-n[0],0)})
+            _tag(entity,meta,**extra,entity_kind='legend_label')
+            row += 1
 
 
 def optional_layers(doc,prefix,models):
@@ -416,13 +466,16 @@ def optional_layers(doc,prefix,models):
 
 def draw_optional(layout,geometry,prefix,meta,*,world):
     for model,line in geometry:
+        index = meta['section_index']
+        conflicts = conflict_gaps(model.profiles[index])
         attributes = {'layer':f'{prefix}_dodatkowy_model_{model.number:02d}'}
         if len(line.local) == 1:
             entity = layout.add_point(line.world[0] if world else line.local[0],dxfattribs=attributes)
         elif world:entity = layout.add_polyline3d(line.world,dxfattribs=attributes)
         else:entity = layout.add_lwpolyline(line.local,format='xy',dxfattribs=attributes)
         _tag(entity,meta,role=line.role,origin=line.origin,
-             entity_kind='contact' if len(line.local)==1 else 'profile',model_name=model.name)
+             entity_kind='contact' if len(line.local)==1 else 'profile',model_name=model.name,
+             **({'height_conflicts_m':[(g.t_start,g.t_end) for g in conflicts]} if conflicts else {}))
 
 
 def build_profiles_documents(run,models,indices=None):
@@ -448,9 +501,8 @@ def build_profiles_documents(run,models,indices=None):
                 attrs = {'color':aci}
                 if rgb is not None:attrs['true_color']=rgb
                 doc.layers.new(prefix+suffix,dxfattribs=attrs)
-        active = {m.number:m for m,_ in prepared[i]}
-        labels = [model_label(m) for m in active.values()]
-        top = ymax+3+len(labels)*.6
+        active = exported_models(prepared[i])
+        top = ymax+3+optional_legend_height(active)
         dy = cursor-top
         frame = section.geometry_frame
         common = dict(schema=3,result_kind='profiles_only',section_index=i,section_id=prefix,units='m',
@@ -470,9 +522,12 @@ def build_profiles_documents(run,models,indices=None):
         text = f'PRZEKRÓJ km {format_chainage(section.station)} / ID {prefix} — same profile'
         _tag(layout.add_text(text,dxfattribs={'layer':prefix+'_opis','height':.35,
              'insert':(xmin,top-.7)}),meta2,role='annotation',origin='description')
-        for row,model in enumerate(active.values()):
-            _tag(layout.add_text(model_label(model),dxfattribs={'layer':f'{prefix}_dodatkowy_model_{model.number:02d}',
-                'height':.25,'insert':(xmin,top-1.4-row*.6)}),meta2,role='annotation',origin='legend')
+        draw_optional_legend(layout,active,prefix,meta2,xmin,top-1.5)
+        draw_optional_legend(d3.modelspace(),active,prefix,meta3,xmin,
+                             ymax+2+optional_legend_height(active),frame)
+        _tag(d3.modelspace().add_mtext(text,dxfattribs={'layer':prefix+'_opis',
+             'insert':(*frame.center_en,ymax+4+optional_legend_height(active)),
+             'char_height':.35,'width':45}),meta3,role='annotation',origin='description')
         for value in _ticks(xmin,xmax):
             _tag(layout.add_text(f'{value:.2f}',dxfattribs={'layer':layer,'height':.22,
                 'insert':(value,ymin-.5)}),meta2,role='annotation',origin='offset_label')
@@ -512,7 +567,8 @@ def build_dxf_documents(run,*,indices=None,additional_models=None):
         optional_layers(d2,section_id,models);optional_layers(d3,section_id,models)
         layout=d2.modelspace()
         first_entity=len(layout)
-        top=bounds[3]+4+header_rows*.55
+        active=exported_models(optional[index])
+        top=bounds[3]+4+header_rows*.55+optional_legend_height(active)
         dy=cursor-top
         meta2=_metadata(section,index,section_id,'sheet_dH',dy)
         meta2.update(plot_bounds_dH=bounds,description_rows=header_rows)
@@ -520,7 +576,9 @@ def build_dxf_documents(run,*,indices=None,additional_models=None):
         _draw_geometry(layout,section,lines,names2,meta2,world=False)
         draw_optional(layout,optional[index],section_id,meta2,world=False)
         draw_optional(d3.modelspace(),optional[index],section_id,meta3,world=True)
-        rect=_annotations(layout,section,section_id,names2,meta2,bounds,header_rows)
+        rect=_annotations(layout,section,section_id,names2,meta2,bounds,header_rows,active)
+        draw_optional_legend(d3.modelspace(),active,section_id,meta3,bounds[0],
+                             bounds[3]+2+optional_legend_height(active),section.geometry_frame)
         # Bake placement into each entity. No INSERT, section block or GROUP:
         # outlines, hatches, profiles, texts and frame elements are independent.
         for entity in islice(layout,first_entity,None):
@@ -537,8 +595,9 @@ def build_dxf_documents(run,*,indices=None,additional_models=None):
             origin='sampling_frame',entity_kind='plan_section',axis_layer='OS_DROGI',
             extent_origin='measurement' if domain else 'shared_view_no_measurement')
         heights=[p[2] for line in lines for p in line.world]
+        description_height = bounds[3]+4+optional_legend_height(active) if active else max(heights,default=0)
         _tag(d3.modelspace().add_mtext(_description(section,section_id),dxfattribs={
-            'layer':names3['annotation'],'insert':(*c,max(heights) if heights else 0),
+            'layer':names3['annotation'],'insert':(*c,description_height),
             'char_height':.25,'width':30}),meta3,role='annotation',origin='description')
     for doc in (d2,d3):
         auditor=doc.audit()
